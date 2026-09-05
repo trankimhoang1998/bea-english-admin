@@ -87,9 +87,10 @@ class StudentController extends Controller
         if ($request->filled('time_from'))  $query->where('time_from', '>=', $request->time_from);
         if ($request->filled('time_to'))    $query->where('time_to', '<=', $request->time_to);
 
+        $p2tTotal  = (clone $query)->sum('p2t_amount');
         $histories = $query->paginate(20)->withQueryString();
 
-        return view('manager.students.show', compact('student', 'histories', 'historyTeachers', 'historyTeacherIds', 'totalHistories'));
+        return view('manager.students.show', compact('student', 'histories', 'historyTeachers', 'historyTeacherIds', 'totalHistories', 'p2tTotal'));
     }
 
     public function edit(Student $student): View
