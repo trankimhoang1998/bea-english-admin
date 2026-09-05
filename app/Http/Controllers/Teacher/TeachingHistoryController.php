@@ -42,7 +42,9 @@ class TeachingHistoryController extends Controller
             ->orderBy('student_id')
             ->get();
 
-        return view('teacher.dashboard', compact('teacher', 'days', 'students'));
+        $p2tTotal = TeachingHistory::where('teacher_id', $teacher->id)->sum('p2t_amount');
+
+        return view('teacher.dashboard', compact('teacher', 'days', 'students', 'p2tTotal'));
     }
 
     public function index(Request $request): View

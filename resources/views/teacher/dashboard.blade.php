@@ -17,13 +17,19 @@
     <div class="space-y-lg">
         {{-- Teacher info card --}}
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm p-lg">
-            <div class="flex items-center gap-md">
-                <div class="w-14 h-14 rounded-full bg-secondary-container flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[28px] text-on-surface-variant">person</span>
+            <div class="flex items-center justify-between gap-md">
+                <div class="flex items-center gap-md">
+                    <div class="w-14 h-14 rounded-full bg-secondary-container flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[28px] text-on-surface-variant">person</span>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-headline-sm text-on-surface">{{ $teacher->user->name }}</h2>
+                        <p class="text-label-sm text-secondary">{{ $teacher->teacher_id }} &middot; {{ $teacher->experience }}</p>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="font-bold text-headline-sm text-on-surface">{{ $teacher->user->name }}</h2>
-                    <p class="text-label-sm text-secondary">{{ $teacher->teacher_id }} &middot; {{ $teacher->experience }}</p>
+                <div class="text-right shrink-0">
+                    <p class="font-bold text-2xl text-on-surface leading-none">{{ $p2tTotal }}</p>
+                    <p class="text-label-sm text-secondary mt-xs">P2T</p>
                 </div>
             </div>
         </div>
