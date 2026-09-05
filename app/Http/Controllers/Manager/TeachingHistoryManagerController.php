@@ -77,6 +77,7 @@ class TeachingHistoryManagerController extends Controller
             'note'          => ['nullable', 'string', 'max:2000'],
             'homework_link' => ['nullable', 'url', 'max:500'],
             'video_type'    => ['required', 'in:file,link'],
+            'p2t_amount'    => ['nullable', 'integer', 'min:0', 'max:999'],
         ];
         if ($request->input('video_type') === 'link') {
             $rules['video_link'] = ['required', 'url', 'max:500'];
@@ -120,6 +121,7 @@ class TeachingHistoryManagerController extends Controller
             'homework_link' => $data['homework_link'] ?? null,
             'video_path'    => $videoPath,
             'video_link'    => $videoLink,
+            'p2t_amount'    => $data['p2t_amount'] ?? null,
         ]);
 
         return redirect()->route('manager.histories.show', $history)
