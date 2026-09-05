@@ -128,6 +128,10 @@ class TeachingHistoryController extends Controller
             $videoPath = $request->file('video')->storeAs('videos', $filename);
         }
 
+        $defaultP2t = Schedule::where('teacher_id', $teacher->id)
+            ->where('student_id', $data['student_id'])
+            ->value('default_p2t_amount');
+
         TeachingHistory::create([
             'teacher_id'    => $teacher->id,
             'student_id'    => $data['student_id'],
@@ -140,6 +144,7 @@ class TeachingHistoryController extends Controller
             'homework_link' => $data['homework_link'] ?? null,
             'video_path'    => $videoPath,
             'video_link'    => $videoLink,
+            'p2t_amount'    => $defaultP2t,
         ]);
 
         return redirect()->route('teacher.histories.index')
