@@ -204,6 +204,12 @@
                         </select>
                     </div>
                     <div class="flex items-end gap-sm">
+                        <div class="shrink-0">
+                            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</label>
+                            <div class="px-md py-sm bg-surface-container border border-outline-variant rounded-lg text-body-sm font-semibold text-on-surface whitespace-nowrap">
+                                {{ $p2tTotal }}
+                            </div>
+                        </div>
                         <button type="submit"
                                 class="inline-flex items-center gap-xs text-label-sm bg-primary-container text-on-primary px-md py-sm rounded-lg hover:brightness-110 transition-all">
                             <span class="material-symbols-outlined text-[16px]">filter_list</span>
@@ -230,6 +236,7 @@
                             <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">Duration</th>
                             <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">Video</th>
                             <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">Note/Homework</th>
+                            <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">P2T</th>
                             <th class="px-lg py-sm text-right text-label-sm font-semibold text-secondary">Actions</th>
                         </tr>
                     </thead>
@@ -276,10 +283,16 @@
                                 </td>
                                 <td class="px-lg py-md">
                                     @if($h->note)
-                                        <span class="block truncate text-body-sm text-secondary max-w-[180px]">{{ $h->note }}</span>
+                                        <span class="block text-body-sm text-secondary">{{ Str::limit($h->note, 4) }}</span>
                                     @else
                                         <span class="text-secondary">—</span>
                                     @endif
+                                </td>
+                                <td class="px-lg py-md">
+                                    @php $badge = $h->p2tBadge(); @endphp
+                                    <span class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold {{ $badge['class'] }}">
+                                        {{ $badge['label'] }}
+                                    </span>
                                 </td>
                                 <td class="px-lg py-md text-right">
                                     <a href="{{ route('manager.histories.show', $h) }}"
@@ -291,7 +304,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-lg py-xl text-center text-secondary">
+                                <td colspan="8" class="px-lg py-xl text-center text-secondary">
                                     <span class="material-symbols-outlined text-[32px] opacity-30 mb-sm block">history_edu</span>
                                     No history yet.
                                 </td>
