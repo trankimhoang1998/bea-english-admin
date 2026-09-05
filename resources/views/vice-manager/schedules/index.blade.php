@@ -158,6 +158,7 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Time</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Teacher</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Student</th>
+                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant">
@@ -179,10 +180,13 @@
                                 <p class="font-medium text-body-sm text-on-surface">{{ $schedule->student->user->name }}</p>
                                 <p class="text-label-sm text-secondary">{{ $schedule->student->student_id }}</p>
                             </td>
+                            <td class="px-lg py-md text-body-sm text-on-surface">
+                                {{ $schedule->default_p2t_amount ?? '—' }}
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-lg py-2xl text-center">
+                            <td colspan="5" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">calendar_off</span>
                                     <p class="text-body-md">No schedules found.</p>
