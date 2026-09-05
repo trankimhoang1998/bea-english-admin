@@ -38,11 +38,12 @@ class TeachingHistoryController extends Controller
             $query->where('duration', $request->duration);
         }
 
+        $p2tTotal  = (clone $query)->sum('p2t_amount');
         $histories = $query->orderByDesc('taught_date')->orderByDesc('time_from')->paginate(10)->withQueryString();
         $teachers  = Teacher::with('user')->orderBy('id')->get();
         $students  = Student::with('user')->orderBy('id')->get();
 
-        return view('vice-manager.histories.index', compact('histories', 'teachers', 'students'));
+        return view('vice-manager.histories.index', compact('histories', 'teachers', 'students', 'p2tTotal'));
     }
 
     public function show(TeachingHistory $history): View
