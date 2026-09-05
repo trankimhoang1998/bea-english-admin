@@ -74,6 +74,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('histories/{history}/video', [TeachingHistoryManagerController::class, 'downloadVideo'])->name('histories.video');
         Route::get('histories/{history}/stream', [TeachingHistoryManagerController::class, 'streamVideo'])->name('histories.stream');
         Route::delete('histories/{history}/video', [TeachingHistoryManagerController::class, 'deleteVideo'])->name('histories.deleteVideo');
+        Route::patch('histories/{history}/toggle-p2t-paid', [TeachingHistoryManagerController::class, 'toggleP2tPaid'])->name('histories.toggle-p2t-paid');
 
         // Class links
         Route::resource('class-links', ManagerClassLinkController::class)->only(['index', 'update', 'destroy']);

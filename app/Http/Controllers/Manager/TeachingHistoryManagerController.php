@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\TeachingHistory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -162,6 +163,13 @@ class TeachingHistoryManagerController extends Controller
 
         return redirect()->route('manager.histories.index')
             ->with('success', 'History record deleted successfully.');
+    }
+
+    public function toggleP2tPaid(TeachingHistory $history): JsonResponse
+    {
+        $history->update(['p2t_paid_at' => $history->p2t_paid_at ? null : now()]);
+
+        return response()->json($history->fresh()->p2tBadge());
     }
 
     private function checkConflict(array $data, ?int $excludeId = null): ?string

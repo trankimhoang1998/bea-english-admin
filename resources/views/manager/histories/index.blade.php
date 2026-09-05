@@ -176,6 +176,7 @@
                         <th class="px-md py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide whitespace-nowrap">Session</th>
                         <th class="px-md py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Teacher</th>
                         <th class="px-md py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Student</th>
+                        <th class="px-md py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</th>
                         <th class="px-md py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Details</th>
                         <th class="px-md py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                     </tr>
@@ -212,6 +213,18 @@
                                 </div>
                             </td>
 
+                            {{-- P2T --}}
+                            <td class="px-md py-md align-top">
+                                @php $badge = $history->p2tBadge(); @endphp
+                                <button type="button"
+                                        id="p2t-badge-{{ $history->id }}"
+                                        onclick="toggleP2tPaid({{ $history->id }})"
+                                        title="Click to update P2T"
+                                        class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold hover:brightness-95 transition-all {{ $badge['class'] }}">
+                                    {{ $badge['label'] }}
+                                </button>
+                            </td>
+
                             {{-- Details: lesson, duration, video, note --}}
                             <td class="px-md py-md align-top">
                                 <div class="flex items-center gap-sm flex-wrap">
@@ -236,7 +249,7 @@
                                     @endif
                                 </div>
                                 @if($history->note)
-                                    <p class="text-label-sm text-secondary mt-xs truncate max-w-xs">{{ $history->note }}</p>
+                                    <p class="text-label-sm text-secondary mt-xs">{{ Str::limit($history->note, 4) }}</p>
                                 @endif
                                 @if($history->homework_link)
                                     <a href="{{ $history->homework_link }}" target="_blank" rel="noopener noreferrer"
@@ -274,7 +287,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-lg py-2xl text-center">
+                            <td colspan="6" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">history_edu</span>
                                     <p class="text-body-md">No teaching histories found.</p>
@@ -291,4 +304,24 @@
             </div>
         @endif
     </div>
+
+<script>
+async function toggleP2tPaid(id) {
+    const res = await fetch(`/manager/histories/${id}/toggle-p2t-paid`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json',
+        },
+    });
+    if (!res.ok) return;
+    const badge = await res.json();
+    const el = document.getElementById('p2t-badge-' + id);
+    if (el) {
+        el.textContent = badge.label;
+        el.className = 'inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold hover:brightness-95 transition-all ' + badge.class;
+    }
+}
+</script>
 </x-app-layout>
