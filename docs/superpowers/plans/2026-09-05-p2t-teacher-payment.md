@@ -573,7 +573,7 @@ Insert a new `<td>` between the Student `<td>` (ends line 213) and the Details `
                                 <button type="button"
                                         id="p2t-badge-{{ $history->id }}"
                                         onclick="toggleP2tPaid({{ $history->id }})"
-                                        title="Click to toggle paid status"
+                                        title="Click to update P2T"
                                         class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold hover:brightness-95 transition-all {{ $badge['class'] }}">
                                     {{ $badge['label'] }}
                                 </button>
