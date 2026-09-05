@@ -15,6 +15,7 @@ class Schedule extends Model
         'day_of_week',
         'start_time',
         'end_time',
+        'default_p2t_amount',
     ];
 
     public function teacher(): BelongsTo

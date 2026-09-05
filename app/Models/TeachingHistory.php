@@ -23,12 +23,15 @@ class TeachingHistory extends Model
         'video_link',
         'note',
         'homework_link',
+        'p2t_amount',
+        'p2t_paid_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'taught_date' => 'date',
+            'taught_date'  => 'date',
+            'p2t_paid_at'  => 'datetime',
         ];
     }
 
@@ -50,5 +53,16 @@ class TeachingHistory extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function p2tBadge(): array
+    {
+        if ($this->p2t_amount === null) {
+            return ['label' => '—', 'class' => 'bg-transparent text-secondary'];
+        }
+
+        return $this->p2t_paid_at
+            ? ['label' => (string) $this->p2t_amount, 'class' => 'bg-gray-100 text-gray-600']
+            : ['label' => (string) $this->p2t_amount, 'class' => 'bg-orange-100 text-orange-700'];
     }
 }
