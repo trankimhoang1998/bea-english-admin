@@ -62,6 +62,7 @@ class ScheduleController extends Controller
             'day_of_week' => ['required', 'in:mon,tue,wed,thu,fri,sat,sun'],
             'start_time'  => ['required', 'date_format:H:i'],
             'end_time'    => ['required', 'date_format:H:i', 'after:start_time'],
+            'default_p2t_amount' => ['nullable', 'integer', 'min:0', 'max:999'],
         ]);
 
         if ($error = $this->checkConflict($data)) {
@@ -91,6 +92,7 @@ class ScheduleController extends Controller
             'day_of_week' => ['required', 'in:mon,tue,wed,thu,fri,sat,sun'],
             'start_time'  => ['required', 'date_format:H:i'],
             'end_time'    => ['required', 'date_format:H:i', 'after:start_time'],
+            'default_p2t_amount' => ['nullable', 'integer', 'min:0', 'max:999'],
         ]);
 
         if ($error = $this->checkConflict($data, $schedule->id)) {
