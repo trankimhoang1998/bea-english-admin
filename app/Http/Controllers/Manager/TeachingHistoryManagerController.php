@@ -167,6 +167,10 @@ class TeachingHistoryManagerController extends Controller
 
     public function toggleP2tPaid(TeachingHistory $history): JsonResponse
     {
+        if ($history->p2t_amount === null) {
+            return response()->json($history->p2tBadge());
+        }
+
         $history->update(['p2t_paid_at' => $history->p2t_paid_at ? null : now()]);
 
         return response()->json($history->fresh()->p2tBadge());

@@ -216,13 +216,20 @@
                             {{-- P2T --}}
                             <td class="px-md py-md align-top">
                                 @php $badge = $history->p2tBadge(); @endphp
-                                <button type="button"
-                                        id="p2t-badge-{{ $history->id }}"
-                                        onclick="toggleP2tPaid({{ $history->id }})"
-                                        title="Click to update P2T"
-                                        class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold hover:brightness-95 transition-all {{ $badge['class'] }}">
-                                    {{ $badge['label'] }}
-                                </button>
+                                @if($history->p2t_amount === null)
+                                    <span id="p2t-badge-{{ $history->id }}"
+                                          class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold {{ $badge['class'] }}">
+                                        {{ $badge['label'] }}
+                                    </span>
+                                @else
+                                    <button type="button"
+                                            id="p2t-badge-{{ $history->id }}"
+                                            onclick="toggleP2tPaid({{ $history->id }})"
+                                            title="Click to update P2T"
+                                            class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold hover:brightness-95 transition-all {{ $badge['class'] }}">
+                                        {{ $badge['label'] }}
+                                    </button>
+                                @endif
                             </td>
 
                             {{-- Details: lesson, duration, video, note --}}
