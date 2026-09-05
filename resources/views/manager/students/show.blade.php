@@ -295,9 +295,20 @@
                                 </td>
                                 <td class="px-lg py-md">
                                     @php $badge = $h->p2tBadge(); @endphp
-                                    <span class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold {{ $badge['class'] }}">
-                                        {{ $badge['label'] }}
-                                    </span>
+                                    @if($h->p2t_amount === null)
+                                        <span id="p2t-badge-{{ $h->id }}"
+                                              class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold {{ $badge['class'] }}">
+                                            {{ $badge['label'] }}
+                                        </span>
+                                    @else
+                                        <button type="button"
+                                                id="p2t-badge-{{ $h->id }}"
+                                                onclick="toggleP2tPaid({{ $h->id }})"
+                                                title="Click to update P2T"
+                                                class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold hover:brightness-95 transition-all {{ $badge['class'] }}">
+                                            {{ $badge['label'] }}
+                                        </button>
+                                    @endif
                                 </td>
                                 <td class="px-lg py-md text-right">
                                     <a href="{{ route('manager.histories.show', $h) }}"
@@ -325,4 +336,24 @@
             @endif
         </div>
     </div>
+
+<script>
+async function toggleP2tPaid(id) {
+    const res = await fetch(`/manager/histories/${id}/toggle-p2t-paid`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json',
+        },
+    });
+    if (!res.ok) return;
+    const badge = await res.json();
+    const el = document.getElementById('p2t-badge-' + id);
+    if (el) {
+        el.textContent = badge.label;
+        el.className = 'inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold hover:brightness-95 transition-all ' + badge.class;
+    }
+}
+</script>
 </x-app-layout>

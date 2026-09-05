@@ -122,6 +122,7 @@ class TeachingHistoryManagerController extends Controller
             'video_path'    => $videoPath,
             'video_link'    => $videoLink,
             'p2t_amount'    => $data['p2t_amount'] ?? null,
+            'p2t_paid_at'   => isset($data['p2t_amount']) ? $history->p2t_paid_at : null,
         ]);
 
         return redirect()->route('manager.histories.show', $history)
