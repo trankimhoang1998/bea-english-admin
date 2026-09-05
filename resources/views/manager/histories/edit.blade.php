@@ -225,7 +225,7 @@
                     <label for="p2t_amount" class="block text-label-md font-semibold text-on-surface">
                         P2T <span class="text-secondary font-normal">(optional)</span>
                     </label>
-                    <input id="p2t_amount" name="p2t_amount" type="number" min="0" max="999" inputmode="numeric"
+                    <input id="p2t_amount" name="p2t_amount" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3"
                            value="{{ old('p2t_amount', $history->p2t_amount) }}"
                            class="w-32 border border-outline-variant rounded-lg px-md py-sm focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all text-body-sm text-on-surface bg-surface-container-lowest">
                     @error('p2t_amount')
