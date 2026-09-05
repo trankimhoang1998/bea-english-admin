@@ -13,7 +13,7 @@
         $teacherCount  = \App\Models\Teacher::count();
         $studentCount  = \App\Models\Student::count();
         $scheduleCount = \App\Models\Schedule::count();
-        $materialCount = \App\Models\LearningMaterial::count();
+        $p2tTotal = \App\Models\TeachingHistory::sum('p2t_amount');
         $historyCount  = \App\Models\TeachingHistory::count();
         $recentHistories = \App\Models\TeachingHistory::with(['teacher.user', 'student.user'])
                             ->orderByDesc('taught_date')->orderByDesc('time_from')->limit(5)->get();
@@ -69,17 +69,15 @@
             <p class="text-label-sm text-secondary mt-xs">Students</p>
         </a>
 
-        <a href="{{ route('manager.materials.index') }}"
-           class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg shadow-sm">
             <div class="flex items-center justify-between mb-md">
                 <div class="w-10 h-10 rounded-lg bg-secondary-container/50 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-secondary text-[22px]">folder_open</span>
+                    <span class="material-symbols-outlined text-secondary text-[22px]">bookmark</span>
                 </div>
-                <span class="material-symbols-outlined text-secondary text-[18px] group-hover:text-primary transition-colors">arrow_forward</span>
             </div>
-            <p class="font-bold text-2xl md:text-display-lg text-on-surface leading-none">{{ $materialCount }}</p>
-            <p class="text-label-sm text-secondary mt-xs">Materials</p>
-        </a>
+            <p class="font-bold text-2xl md:text-display-lg text-on-surface leading-none">{{ $p2tTotal }}</p>
+            <p class="text-label-sm text-secondary mt-xs">P2T</p>
+        </div>
     </div>
 
     {{-- Recent teaching sessions --}}
