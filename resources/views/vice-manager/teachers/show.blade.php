@@ -144,10 +144,18 @@
                 ->sortBy('student.user.name')
                 ->unique('student_id')
                 ->map(fn($h) => ['id' => $h->student_id, 'name' => $h->student->user->name]);
+            $historyRows = $teacher->teachingHistories->map(fn($h) => [
+                's'   => (string) $h->student_id,
+                'd'   => $h->taught_date->format('Y-m-d'),
+                'du'  => (string) $h->duration,
+                'tf'  => $h->time_from,
+                'p2t' => $h->p2t_amount,
+            ])->values();
         @endphp
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden"
              x-data="{
                  fs: '', fd: '', ft: '', fdu: '', ftf: '', ftt: '',
+                 rows: @json($historyRows),
                  ok(s, d, du, tf) {
                      if (this.fs  && s  !== this.fs)  return false;
                      if (this.fd  && d  < this.fd)   return false;
@@ -156,6 +164,10 @@
                      if (this.ftf && tf < this.ftf)  return false;
                      if (this.ftt && tf > this.ftt)  return false;
                      return true;
+                 },
+                 get p2tTotal() {
+                     return this.rows.filter(r => this.ok(r.s, r.d, r.du, r.tf))
+                         .reduce((sum, r) => sum + (r.p2t || 0), 0);
                  }
              }">
             <div class="flex items-center gap-sm px-lg py-md border-b border-outline-variant">
@@ -201,7 +213,11 @@
                             <option value="90">90 min</option>
                         </select>
                     </div>
-                    <div class="flex items-end">
+                    <div class="flex items-end gap-sm">
+                        <div class="shrink-0">
+                            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</label>
+                            <div class="px-md py-sm bg-surface-container border border-outline-variant rounded-lg text-body-sm font-semibold text-on-surface whitespace-nowrap" x-text="p2tTotal"></div>
+                        </div>
                         <button type="button" @click="fs=''; fd=''; ft=''; fdu=''; ftf=''; ftt=''"
                                 x-show="fs || fd || ft || fdu || ftf || ftt" x-cloak
                                 class="inline-flex items-center gap-xs text-label-sm text-secondary hover:text-on-surface transition-colors py-sm">
@@ -222,6 +238,7 @@
                             <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">Duration</th>
                             <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">Video</th>
                             <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">Note/Homework</th>
+                            <th class="px-lg py-sm text-left text-label-sm font-semibold text-secondary">P2T</th>
                             <th class="px-lg py-sm text-right text-label-sm font-semibold text-secondary">Actions</th>
                         </tr>
                     </thead>
@@ -269,10 +286,16 @@
                                 </td>
                                 <td class="px-lg py-md">
                                     @if($h->note)
-                                        <span class="block truncate text-body-sm text-secondary max-w-[180px]">{{ $h->note }}</span>
+                                        <span class="block text-body-sm text-secondary">{{ Str::limit($h->note, 4) }}</span>
                                     @else
                                         <span class="text-secondary">—</span>
                                     @endif
+                                </td>
+                                <td class="px-lg py-md">
+                                    @php $badge = $h->p2tBadge(); @endphp
+                                    <span class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold {{ $badge['class'] }}">
+                                        {{ $badge['label'] }}
+                                    </span>
                                 </td>
                                 <td class="px-lg py-md text-right">
                                     <a href="{{ route('vice-manager.histories.show', $h) }}"
@@ -284,7 +307,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-lg py-xl text-center text-secondary">
+                                <td colspan="8" class="px-lg py-xl text-center text-secondary">
                                     <span class="material-symbols-outlined text-[32px] opacity-30 mb-sm block">history_edu</span>
                                     No history yet.
                                 </td>
