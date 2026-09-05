@@ -67,6 +67,12 @@
                 </select>
             </div>
             <div class="md:col-span-2 flex gap-sm items-end">
+                <div class="shrink-0">
+                    <label class="block text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</label>
+                    <div class="px-md py-sm bg-surface-container border border-outline-variant rounded-lg text-body-sm font-semibold text-on-surface whitespace-nowrap">
+                        {{ $p2tTotal }}
+                    </div>
+                </div>
                 <button type="submit"
                         class="inline-flex items-center gap-xs bg-primary-container text-on-primary font-label-md px-md py-sm rounded-lg hover:brightness-110 transition-all active:scale-95 shrink-0">
                     <span class="material-symbols-outlined text-[16px]">filter_alt</span>

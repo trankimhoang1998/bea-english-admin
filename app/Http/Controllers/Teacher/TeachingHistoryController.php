@@ -72,11 +72,12 @@ class TeachingHistoryController extends Controller
             $query->where('duration', $request->duration);
         }
 
+        $p2tTotal  = (clone $query)->sum('p2t_amount');
         $histories = $query->orderByDesc('taught_date')->orderByDesc('time_from')->paginate(10)->withQueryString();
         $students  = Student::whereHas('schedules', fn($q) => $q->where('teacher_id', $teacher->id))
             ->with('user')->get();
 
-        return view('teacher.histories.index', compact('histories', 'students'));
+        return view('teacher.histories.index', compact('histories', 'students', 'p2tTotal'));
     }
 
     public function create(): View
