@@ -50,6 +50,7 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Teacher ID</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Experience</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Account</th>
+                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Show P2T</th>
                         <th class="px-lg py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                     </tr>
                 </thead>
@@ -69,6 +70,13 @@
                             </td>
                             <td class="px-lg py-md text-body-sm text-secondary">{{ $teacher->experience }}</td>
                             <td class="px-lg py-md text-body-sm text-secondary">{{ $teacher->user->username }}</td>
+                            <td class="px-lg py-md">
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" {{ $teacher->show_p2t ? 'checked' : '' }}
+                                           onchange="toggleShowP2t({{ $teacher->id }}, this)">
+                                    <div class="w-9 h-5 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                                </label>
+                            </td>
                             <td class="px-lg py-md">
                                 <div class="flex items-center justify-end gap-sm">
                                     <a href="{{ route('manager.teachers.show', $teacher) }}"
@@ -95,7 +103,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-lg py-2xl text-center">
+                            <td colspan="6" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">person_off</span>
                                     @if(request('search'))
@@ -123,4 +131,30 @@
             </div>
         @endif
     </div>
+
+    <script>
+async function toggleShowP2t(id, checkbox) {
+    checkbox.disabled = true;
+    try {
+        const res = await fetch(`/manager/teachers/${id}/toggle-show-p2t`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json',
+            },
+        });
+        if (!res.ok) {
+            checkbox.checked = !checkbox.checked;
+            return;
+        }
+        const data = await res.json();
+        checkbox.checked = data.show_p2t;
+    } catch (e) {
+        checkbox.checked = !checkbox.checked;
+    } finally {
+        checkbox.disabled = false;
+    }
+}
+    </script>
 </x-app-layout>

@@ -42,6 +42,7 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Teacher ID</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Experience</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Account</th>
+                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Show P2T</th>
                         <th class="px-lg py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                     </tr>
                 </thead>
@@ -62,6 +63,17 @@
                             <td class="px-lg py-md text-body-sm text-secondary">{{ $teacher->experience }}</td>
                             <td class="px-lg py-md text-body-sm text-secondary">{{ $teacher->user->username }}</td>
                             <td class="px-lg py-md">
+                                @if($teacher->show_p2t)
+                                    <span class="inline-flex items-center gap-xs text-label-sm bg-primary/10 text-primary px-sm py-xs rounded-full">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>On
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-xs text-label-sm bg-surface-container text-secondary px-sm py-xs rounded-full">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-secondary/50"></span>Off
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-lg py-md">
                                 <div class="flex items-center justify-end gap-sm">
                                     <a href="{{ route('vice-manager.teachers.show', $teacher) }}"
                                        class="inline-flex items-center gap-xs text-label-sm text-secondary hover:text-on-surface px-sm py-xs rounded-lg hover:bg-surface-container transition-colors">
@@ -73,7 +85,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-lg py-2xl text-center">
+                            <td colspan="6" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">person_off</span>
                                     @if(request('search'))

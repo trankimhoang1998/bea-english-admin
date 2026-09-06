@@ -67,12 +67,14 @@
                 </select>
             </div>
             <div class="md:col-span-2 flex gap-sm items-end">
+                @if($teacher->show_p2t)
                 <div class="shrink-0">
                     <label class="block text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</label>
                     <div class="px-md py-sm bg-surface-container border border-outline-variant rounded-lg text-body-sm font-semibold text-on-surface whitespace-nowrap">
                         {{ $p2tTotal }}
                     </div>
                 </div>
+                @endif
                 <button type="submit"
                         class="inline-flex items-center gap-xs bg-primary-container text-on-primary font-label-md px-md py-sm rounded-lg hover:brightness-110 transition-all active:scale-95 shrink-0">
                     <span class="material-symbols-outlined text-[16px]">filter_alt</span>
@@ -100,7 +102,9 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Duration</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Video</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Note/Homework</th>
+                        @if($teacher->show_p2t)
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</th>
+                        @endif
                         <th class="px-lg py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                     </tr>
                 </thead>
@@ -153,12 +157,14 @@
                                     </a>
                                 @endif
                             </td>
+                            @if($teacher->show_p2t)
                             <td class="px-lg py-md">
                                 @php $badge = $history->p2tBadge(); @endphp
                                 <span class="inline-flex items-center justify-center min-w-[2.5rem] px-sm py-xs rounded-full text-label-sm font-semibold {{ $badge['class'] }}">
                                     {{ $badge['label'] }}
                                 </span>
                             </td>
+                            @endif
                             <td class="px-lg py-md">
                                 <div class="flex items-center justify-end gap-sm">
                                     <a href="{{ route('teacher.histories.show', $history) }}"
@@ -176,7 +182,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-lg py-2xl text-center">
+                            <td colspan="{{ $teacher->show_p2t ? 8 : 7 }}" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">history_edu</span>
                                     <p class="text-body-md">No teaching history yet.</p>

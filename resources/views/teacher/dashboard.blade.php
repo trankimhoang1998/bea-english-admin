@@ -27,10 +27,12 @@
                         <p class="text-label-sm text-secondary">{{ $teacher->teacher_id }} &middot; {{ $teacher->experience }}</p>
                     </div>
                 </div>
+                @if($teacher->show_p2t)
                 <div class="text-right shrink-0">
                     <p class="font-bold text-2xl text-on-surface leading-none">{{ $p2tTotal }}</p>
                     <p class="text-label-sm text-secondary mt-xs">P2T</p>
                 </div>
+                @endif
             </div>
         </div>
 

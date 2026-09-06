@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Manager;
 use App\Http\Controllers\Controller;
 use App\Models\Teacher;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -123,6 +124,13 @@ class TeacherController extends Controller
 
         return redirect()->route('manager.teachers.index')
             ->with('success', 'Teacher updated successfully.');
+    }
+
+    public function toggleShowP2t(Teacher $teacher): JsonResponse
+    {
+        $teacher->update(['show_p2t' => ! $teacher->show_p2t]);
+
+        return response()->json(['show_p2t' => $teacher->show_p2t]);
     }
 
     public function destroy(Teacher $teacher): RedirectResponse

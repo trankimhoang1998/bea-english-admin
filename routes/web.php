@@ -51,6 +51,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:manager'])->prefix('manager')->name('manager.')->group(function () {
         // Teachers
         Route::resource('teachers', TeacherController::class);
+        Route::patch('teachers/{teacher}/toggle-show-p2t', [TeacherController::class, 'toggleShowP2t'])->name('teachers.toggle-show-p2t');
 
         // Students
         Route::resource('students', StudentController::class);

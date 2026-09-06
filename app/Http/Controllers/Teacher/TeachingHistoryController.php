@@ -77,7 +77,7 @@ class TeachingHistoryController extends Controller
         $students  = Student::whereHas('schedules', fn($q) => $q->where('teacher_id', $teacher->id))
             ->with('user')->get();
 
-        return view('teacher.histories.index', compact('histories', 'students', 'p2tTotal'));
+        return view('teacher.histories.index', compact('histories', 'students', 'p2tTotal', 'teacher'));
     }
 
     public function create(): View

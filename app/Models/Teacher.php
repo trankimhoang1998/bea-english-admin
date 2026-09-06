@@ -17,6 +17,11 @@ class Teacher extends Model
         'user_id',
         'teacher_id',
         'experience',
+        'show_p2t',
+    ];
+
+    protected $casts = [
+        'show_p2t' => 'boolean',
     ];
 
     public function user(): BelongsTo
