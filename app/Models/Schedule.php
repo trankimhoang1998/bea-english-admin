@@ -16,6 +16,11 @@ class Schedule extends Model
         'start_time',
         'end_time',
         'default_p2t_amount',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     public function teacher(): BelongsTo

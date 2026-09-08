@@ -173,6 +173,7 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Teacher</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Student</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</th>
+                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Active</th>
                         <th class="px-lg py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                     </tr>
                 </thead>
@@ -199,6 +200,13 @@
                                 {{ $schedule->default_p2t_amount ?? '—' }}
                             </td>
                             <td class="px-lg py-md">
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" {{ $schedule->is_active ? 'checked' : '' }}
+                                           onchange="toggleScheduleActive({{ $schedule->id }}, this)">
+                                    <div class="w-9 h-5 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                                </label>
+                            </td>
+                            <td class="px-lg py-md">
                                 <div class="flex items-center justify-end gap-sm">
                                     <a href="{{ route('manager.schedules.edit', $schedule) }}"
                                        class="inline-flex items-center gap-xs text-label-sm text-primary hover:text-on-surface px-sm py-xs rounded-lg hover:bg-surface-container transition-colors">
@@ -219,7 +227,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-lg py-2xl text-center">
+                            <td colspan="7" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">calendar_off</span>
                                     <p class="text-body-md">No schedules found.</p>
@@ -241,4 +249,30 @@
             </div>
         @endif
     </div>
+
+    <script>
+async function toggleScheduleActive(id, checkbox) {
+    checkbox.disabled = true;
+    try {
+        const res = await fetch(`/manager/schedules/${id}/toggle-active`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json',
+            },
+        });
+        if (!res.ok) {
+            checkbox.checked = !checkbox.checked;
+            return;
+        }
+        const data = await res.json();
+        checkbox.checked = data.is_active;
+    } catch (e) {
+        checkbox.checked = !checkbox.checked;
+    } finally {
+        checkbox.disabled = false;
+    }
+}
+    </script>
 </x-app-layout>

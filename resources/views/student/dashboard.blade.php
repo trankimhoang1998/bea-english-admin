@@ -119,9 +119,12 @@
                                         <td class="px-md py-sm text-center">
                                             @if($schedule)
                                                 @php $c = $teacherColorMap[$schedule->teacher_id] ?? $palette[0]; @endphp
-                                                <div class="inline-flex flex-col items-center px-sm py-xs {{ $c['bg'] }} {{ $c['text'] }} rounded-lg text-label-sm leading-tight border {{ $c['border'] }}">
+                                                <div class="inline-flex flex-col items-center px-sm py-xs {{ $c['bg'] }} {{ $c['text'] }} rounded-lg text-label-sm leading-tight border {{ $c['border'] }} {{ $schedule->is_active ? '' : 'opacity-40' }}">
                                                     <span class="font-semibold">{{ $schedule->teacher->user->name }}</span>
                                                     <span class="text-[11px] opacity-60">{{ $schedule->teacher->teacher_id }}</span>
+                                                    @unless($schedule->is_active)
+                                                        <span class="text-[10px] font-bold text-error">Off</span>
+                                                    @endunless
                                                 </div>
                                             @else
                                                 <span class="text-outline-variant">—</span>

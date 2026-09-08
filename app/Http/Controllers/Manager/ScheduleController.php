@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\Teacher;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -122,6 +123,13 @@ class ScheduleController extends Controller
         }
 
         return null;
+    }
+
+    public function toggleActive(Schedule $schedule): JsonResponse
+    {
+        $schedule->update(['is_active' => ! $schedule->is_active]);
+
+        return response()->json(['is_active' => $schedule->is_active]);
     }
 
     public function destroy(Schedule $schedule): RedirectResponse
