@@ -76,6 +76,17 @@
                     @enderror
                 </div>
 
+                {{-- VooV Account --}}
+                <div class="space-y-xs">
+                    <label for="voov_account" class="block text-label-md font-semibold text-on-surface">VooV Account</label>
+                    <textarea id="voov_account" name="voov_account" rows="3"
+                              placeholder="VooV Meeting account credentials for this teacher"
+                              class="w-full border border-outline-variant rounded-lg px-md py-sm focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all text-body-sm text-on-surface bg-surface-container-lowest">{{ old('voov_account', $teacher->voov_account) }}</textarea>
+                    @error('voov_account')
+                        <p class="text-label-sm text-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div class="flex items-center gap-md pt-sm border-t border-outline-variant">
                     <button type="submit"
                             class="inline-flex items-center gap-sm bg-primary-container text-on-primary font-label-md px-lg py-sm rounded-lg hover:brightness-110 transition-all active:scale-95">

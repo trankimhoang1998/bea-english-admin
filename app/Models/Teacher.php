@@ -18,6 +18,7 @@ class Teacher extends Model
         'teacher_id',
         'experience',
         'show_p2t',
+        'voov_account',
     ];
 
     protected $casts = [
