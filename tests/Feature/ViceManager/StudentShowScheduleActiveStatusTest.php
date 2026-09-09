@@ -16,7 +16,11 @@ class StudentShowScheduleActiveStatusTest extends TestCase
     {
         $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
         $student = Student::factory()->create();
-        Schedule::factory()->create(['student_id' => $student->id, 'is_active' => false]);
+        Schedule::factory()->create([
+            'student_id' => $student->id,
+            'paused_from' => now()->toDateString(),
+            'paused_until' => now()->addDay()->toDateString(),
+        ]);
 
         $response = $this->actingAs($viceManager)->get(route('vice-manager.students.show', $student));
 
@@ -28,11 +32,39 @@ class StudentShowScheduleActiveStatusTest extends TestCase
     {
         $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
         $student = Student::factory()->create();
-        Schedule::factory()->create(['student_id' => $student->id, 'is_active' => true]);
+        Schedule::factory()->create(['student_id' => $student->id]);
 
         $response = $this->actingAs($viceManager)->get(route('vice-manager.students.show', $student));
 
         $response->assertOk();
         $response->assertDontSee('Off');
+    }
+
+    public function test_show_marks_temporary_schedule_with_temp_badge(): void
+    {
+        $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
+        $student = Student::factory()->create();
+        Schedule::factory()->create([
+            'student_id' => $student->id,
+            'is_temporary' => true,
+            'expires_on' => now()->addDays(10)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($viceManager)->get(route('vice-manager.students.show', $student));
+
+        $response->assertOk();
+        $response->assertSee('Temp');
+    }
+
+    public function test_show_does_not_mark_permanent_schedule_with_temp_badge(): void
+    {
+        $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
+        $student = Student::factory()->create();
+        Schedule::factory()->create(['student_id' => $student->id]);
+
+        $response = $this->actingAs($viceManager)->get(route('vice-manager.students.show', $student));
+
+        $response->assertOk();
+        $response->assertDontSee('Temp');
     }
 }

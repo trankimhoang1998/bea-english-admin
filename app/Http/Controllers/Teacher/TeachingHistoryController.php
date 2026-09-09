@@ -39,6 +39,16 @@ class TeachingHistoryController extends Controller
         $studentIds = Schedule::where('teacher_id', $teacher->id)->distinct()->pluck('student_id');
         $students = Student::whereIn('id', $studentIds)
             ->with(['user', 'classLinks' => fn($q) => $q->where('teacher_id', $teacher->id)])
+            ->addSelect([
+                'has_permanent_schedule' => Schedule::selectRaw('COUNT(*) > 0')
+                    ->whereColumn('student_id', 'students.id')
+                    ->where('teacher_id', $teacher->id)
+                    ->where('is_temporary', false),
+                'has_temporary_schedule' => Schedule::selectRaw('COUNT(*) > 0')
+                    ->whereColumn('student_id', 'students.id')
+                    ->where('teacher_id', $teacher->id)
+                    ->where('is_temporary', true),
+            ])
             ->orderBy('student_id')
             ->get();
 
@@ -131,9 +141,24 @@ class TeachingHistoryController extends Controller
             $videoPath = $request->file('video')->storeAs('videos', $filename);
         }
 
-        $defaultP2t = Schedule::where('teacher_id', $teacher->id)
+        $dayOfWeek = match (\Carbon\Carbon::parse($data['taught_date'])->dayOfWeekIso) {
+            1 => 'mon', 2 => 'tue', 3 => 'wed', 4 => 'thu', 5 => 'fri', 6 => 'sat', 7 => 'sun',
+        };
+
+        $exactMatch = Schedule::where('teacher_id', $teacher->id)
             ->where('student_id', $data['student_id'])
-            ->value('default_p2t_amount');
+            ->where('day_of_week', $dayOfWeek)
+            ->whereTime('start_time', $data['time_from'] . ':00')
+            ->whereTime('end_time', $data['time_to'] . ':00')
+            ->notPausedOn($data['taught_date'])
+            ->first();
+
+        $defaultP2t = $exactMatch
+            ? $exactMatch->default_p2t_amount
+            : Schedule::where('teacher_id', $teacher->id)
+                ->where('student_id', $data['student_id'])
+                ->notPausedOn($data['taught_date'])
+                ->value('default_p2t_amount');
 
         TeachingHistory::create([
             'teacher_id'    => $teacher->id,

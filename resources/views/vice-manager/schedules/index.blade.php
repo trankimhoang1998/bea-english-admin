@@ -159,6 +159,7 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Teacher</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Student</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</th>
+                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Status</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant">
@@ -183,10 +184,38 @@
                             <td class="px-lg py-md text-body-sm text-on-surface">
                                 {{ $schedule->default_p2t_amount ?? '—' }}
                             </td>
+                            <td class="px-lg py-md">
+                                <span class="inline-flex items-center px-sm py-2xs rounded-full text-label-sm font-semibold {{ $schedule->is_temporary ? 'bg-tertiary/10 text-tertiary' : 'bg-primary/10 text-primary' }}">
+                                    {{ $schedule->is_temporary ? 'Temporary' : 'Permanent' }}
+                                </span>
+
+                                @if($schedule->is_temporary)
+                                    <span class="block mt-xs text-label-sm text-secondary">
+                                        Expires {{ $schedule->expires_on?->format('d/m/Y') }}
+                                    </span>
+                                @else
+                                    @if($schedule->isPausedToday())
+                                        <span class="inline-flex items-center gap-xs text-label-sm text-error mt-xs">
+                                            <span class="material-symbols-outlined text-[14px]">pause_circle</span>
+                                            Paused until {{ $schedule->paused_until->format('d/m/Y') }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-xs text-label-sm text-on-surface mt-xs">
+                                            <span class="material-symbols-outlined text-[14px] text-primary">check_circle</span>
+                                            Active
+                                        </span>
+                                        @if($schedule->hasScheduledFuturePause())
+                                            <span class="block text-label-sm text-secondary mt-xs">
+                                                Scheduled pause: {{ $schedule->paused_from->format('d/m/Y') }}–{{ $schedule->paused_until->format('d/m/Y') }}
+                                            </span>
+                                        @endif
+                                    @endif
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-lg py-2xl text-center">
+                            <td colspan="6" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">calendar_off</span>
                                     <p class="text-body-md">No schedules found.</p>

@@ -18,8 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->command('schedules:reset-active')
-            ->weeklyOn(1, '00:00')
+        $schedule->command('schedules:process-maintenance')
+            ->dailyAt('00:00')
             ->timezone('Asia/Ho_Chi_Minh');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

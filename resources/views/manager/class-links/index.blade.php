@@ -109,6 +109,14 @@
                                 <td class="px-lg py-md">
                                     <p class="font-medium text-body-sm text-on-surface">{{ $cl->student->user->name }}</p>
                                     <p class="text-label-sm text-secondary">{{ $cl->student->student_id }}</p>
+                                    <div class="flex gap-xs mt-xs">
+                                        @if($cl->has_permanent_schedule)
+                                            <span class="inline-flex items-center px-sm py-2xs rounded-full text-label-sm font-semibold bg-primary/10 text-primary">Permanent</span>
+                                        @endif
+                                        @if($cl->has_temporary_schedule)
+                                            <span class="inline-flex items-center px-sm py-2xs rounded-full text-label-sm font-semibold bg-tertiary/10 text-tertiary">Temporary</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 {{-- Class ID / Class Link --}}
                                 <td class="px-lg py-md">

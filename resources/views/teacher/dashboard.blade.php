@@ -123,12 +123,15 @@
                                         <td class="px-md py-sm text-center">
                                             @if($schedule)
                                                 @php $c = $studentColorMap[$schedule->student_id] ?? $palette[0]; @endphp
-                                                <div class="inline-flex flex-col items-center px-sm py-xs {{ $c['bg'] }} {{ $c['text'] }} rounded-lg text-label-sm leading-tight border {{ $c['border'] }} {{ $schedule->is_active ? '' : 'opacity-40' }}">
+                                                <div class="inline-flex flex-col items-center px-sm py-xs {{ $c['bg'] }} {{ $c['text'] }} rounded-lg text-label-sm leading-tight border {{ $c['border'] }} {{ $schedule->isPausedToday() ? 'opacity-40' : '' }}">
                                                     <span class="font-semibold">{{ $schedule->student->user->name }}</span>
                                                     <span class="text-[11px] opacity-60">{{ $schedule->student->student_id }}</span>
-                                                    @unless($schedule->is_active)
+                                                    @if($schedule->isPausedToday())
                                                         <span class="text-[10px] font-bold text-error">Off</span>
-                                                    @endunless
+                                                    @endif
+                                                    @if($schedule->is_temporary)
+                                                        <span class="text-[10px] font-bold text-primary">Temp</span>
+                                                    @endif
                                                 </div>
                                             @else
                                                 <span class="text-outline-variant">—</span>
@@ -177,6 +180,14 @@
                                             <div>
                                                 <p class="font-semibold text-body-sm text-on-surface">{{ $student->user->name }}</p>
                                                 <p class="text-label-sm text-secondary">{{ $student->student_id }}</p>
+                                                <div class="flex gap-xs mt-xs">
+                                                    @if($student->has_permanent_schedule)
+                                                        <span class="inline-flex items-center px-sm py-2xs rounded-full text-label-sm font-semibold bg-primary/10 text-primary">Permanent</span>
+                                                    @endif
+                                                    @if($student->has_temporary_schedule)
+                                                        <span class="inline-flex items-center px-sm py-2xs rounded-full text-label-sm font-semibold bg-tertiary/10 text-tertiary">Temporary</span>
+                                                    @endif
+                                                </div>
                                             </div>
                                         </div>
                                     </td>

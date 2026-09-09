@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ViceManager;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClassLink;
+use App\Models\Schedule;
 use App\Models\Teacher;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,7 +19,17 @@ class ClassLinkController extends Controller
                     ->from('schedules')
                     ->whereColumn('schedules.teacher_id', 'class_links.teacher_id')
                     ->whereColumn('schedules.student_id', 'class_links.student_id');
-            });
+            })
+            ->addSelect([
+                'has_permanent_schedule' => Schedule::selectRaw('COUNT(*) > 0')
+                    ->whereColumn('teacher_id', 'class_links.teacher_id')
+                    ->whereColumn('student_id', 'class_links.student_id')
+                    ->where('is_temporary', false),
+                'has_temporary_schedule' => Schedule::selectRaw('COUNT(*) > 0')
+                    ->whereColumn('teacher_id', 'class_links.teacher_id')
+                    ->whereColumn('student_id', 'class_links.student_id')
+                    ->where('is_temporary', true),
+            ]);
 
         if ($request->filled('teacher_id')) {
             $query->where('teacher_id', $request->teacher_id);

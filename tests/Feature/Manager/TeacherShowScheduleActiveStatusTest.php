@@ -16,7 +16,11 @@ class TeacherShowScheduleActiveStatusTest extends TestCase
     {
         $manager = User::factory()->manager()->create();
         $teacher = Teacher::factory()->create();
-        Schedule::factory()->create(['teacher_id' => $teacher->id, 'is_active' => false]);
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'paused_from' => now()->toDateString(),
+            'paused_until' => now()->addDay()->toDateString(),
+        ]);
 
         $response = $this->actingAs($manager)->get(route('manager.teachers.show', $teacher));
 
@@ -28,11 +32,39 @@ class TeacherShowScheduleActiveStatusTest extends TestCase
     {
         $manager = User::factory()->manager()->create();
         $teacher = Teacher::factory()->create();
-        Schedule::factory()->create(['teacher_id' => $teacher->id, 'is_active' => true]);
+        Schedule::factory()->create(['teacher_id' => $teacher->id]);
 
         $response = $this->actingAs($manager)->get(route('manager.teachers.show', $teacher));
 
         $response->assertOk();
         $response->assertDontSee('Off');
+    }
+
+    public function test_show_marks_temporary_schedule_with_temp_badge(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $teacher = Teacher::factory()->create();
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'is_temporary' => true,
+            'expires_on' => now()->addDays(10)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->get(route('manager.teachers.show', $teacher));
+
+        $response->assertOk();
+        $response->assertSee('Temp');
+    }
+
+    public function test_show_does_not_mark_permanent_schedule_with_temp_badge(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $teacher = Teacher::factory()->create();
+        Schedule::factory()->create(['teacher_id' => $teacher->id]);
+
+        $response = $this->actingAs($manager)->get(route('manager.teachers.show', $teacher));
+
+        $response->assertOk();
+        $response->assertDontSee('Temp');
     }
 }

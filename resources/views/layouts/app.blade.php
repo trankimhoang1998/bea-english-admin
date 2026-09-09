@@ -135,6 +135,21 @@
                 }
             });
 
+            Alpine.store('infoModal', {
+                open:  false,
+                title: 'Notice',
+                message: '',
+
+                show(message, title = 'Notice') {
+                    this.title   = title;
+                    this.message = message;
+                    this.open    = true;
+                },
+                close() {
+                    this.open = false;
+                }
+            });
+
             Alpine.store('toast', {
                 items: [],
                 _id: 0,
@@ -260,6 +275,55 @@
                         class="inline-flex items-center gap-xs px-lg py-sm bg-error text-white text-label-md font-semibold rounded-lg hover:brightness-110 transition-all active:scale-95">
                     <span class="material-symbols-outlined text-[18px]">delete</span>
                     Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Info modal (global, triggered via Alpine.store) ── --}}
+    <div x-data
+         id="scheduleInfoModal"
+         x-show="$store.infoModal.open"
+         x-cloak
+         @keydown.escape.window="$store.infoModal.close()"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-md">
+
+        {{-- Backdrop --}}
+        <div class="absolute inset-0 bg-on-surface/40 backdrop-blur-sm"
+             @click="$store.infoModal.close()"
+             x-transition:enter="transition-opacity ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0">
+        </div>
+
+        {{-- Modal card --}}
+        <div class="relative bg-surface-container-lowest rounded-xl shadow-2xl border border-outline-variant w-full max-w-sm p-lg"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+             x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+
+            {{-- Icon + title --}}
+            <div class="flex items-center gap-md mb-md">
+                <div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-error text-[22px]">error</span>
+                </div>
+                <h3 class="font-semibold text-headline-sm text-on-surface" x-text="$store.infoModal.title"></h3>
+            </div>
+
+            <p class="text-body-sm text-secondary mb-lg whitespace-pre-line" x-text="$store.infoModal.message"></p>
+
+            {{-- Actions --}}
+            <div class="flex items-center justify-end gap-md">
+                <button @click="$store.infoModal.close()"
+                        type="button"
+                        class="inline-flex items-center gap-xs px-lg py-sm bg-primary-container text-on-primary text-label-md font-semibold rounded-lg hover:brightness-110 transition-all active:scale-95">
+                    OK
                 </button>
             </div>
         </div>

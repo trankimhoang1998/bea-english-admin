@@ -1,0 +1,49 @@
+<?php
+
+namespace Tests\Feature\ViceManager;
+
+use App\Models\ClassLink;
+use App\Models\Schedule;
+use App\Models\Student;
+use App\Models\Teacher;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ClassLinkIndexTypeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_index_shows_permanent_badge_for_a_pair_with_only_a_permanent_schedule(): void
+    {
+        $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
+        $teacher = Teacher::factory()->create();
+        $student = Student::factory()->create();
+        Schedule::factory()->create(['teacher_id' => $teacher->id, 'student_id' => $student->id]);
+        ClassLink::create(['teacher_id' => $teacher->id, 'student_id' => $student->id, 'class_id' => 'CL1']);
+
+        $response = $this->actingAs($viceManager)->get(route('vice-manager.class-links.index'));
+
+        $response->assertOk();
+        $response->assertSee('Permanent');
+        $response->assertDontSee('Temporary');
+    }
+
+    public function test_index_shows_temporary_badge_for_a_pair_with_only_a_temporary_schedule(): void
+    {
+        $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
+        $teacher = Teacher::factory()->create();
+        $student = Student::factory()->create();
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id, 'student_id' => $student->id,
+            'is_temporary' => true, 'expires_on' => now()->addDays(10)->toDateString(),
+        ]);
+        ClassLink::create(['teacher_id' => $teacher->id, 'student_id' => $student->id, 'class_id' => 'CL1']);
+
+        $response = $this->actingAs($viceManager)->get(route('vice-manager.class-links.index'));
+
+        $response->assertOk();
+        $response->assertSee('Temporary');
+        $response->assertDontSee('Permanent');
+    }
+}

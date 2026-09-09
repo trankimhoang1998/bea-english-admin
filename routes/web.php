@@ -58,7 +58,8 @@ Route::middleware(['auth'])->group(function () {
 
         // Schedules
         Route::resource('schedules', ScheduleController::class)->except(['show']);
-        Route::patch('schedules/{schedule}/toggle-active', [ScheduleController::class, 'toggleActive'])->name('schedules.toggle-active');
+        Route::patch('schedules/{schedule}/pause', [ScheduleController::class, 'pause'])->name('schedules.pause');
+        Route::patch('schedules/{schedule}/resume', [ScheduleController::class, 'resume'])->name('schedules.resume');
 
         // Material categories (nested under materials/ for clarity)
         Route::prefix('materials')->name('materials.')->group(function () {

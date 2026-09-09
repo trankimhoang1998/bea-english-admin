@@ -131,12 +131,15 @@
                                                     $sc = $dayMap[$d];
                                                     $c = $studentColorMap[$sc->student_id] ?? $palette[0];
                                                 @endphp
-                                                <div class="inline-flex flex-col items-center px-sm py-xs {{ $c['bg'] }} {{ $c['text'] }} rounded-lg text-label-sm leading-tight border {{ $c['border'] }} {{ $sc->is_active ? '' : 'opacity-40' }}">
+                                                <div class="inline-flex flex-col items-center px-sm py-xs {{ $c['bg'] }} {{ $c['text'] }} rounded-lg text-label-sm leading-tight border {{ $c['border'] }} {{ $sc->isPausedToday() ? 'opacity-40' : '' }}">
                                                     <span class="font-semibold">{{ $sc->student->user->name }}</span>
                                                     <span class="text-[11px] opacity-60">{{ $sc->student->student_id }}</span>
-                                                    @unless($sc->is_active)
+                                                    @if($sc->isPausedToday())
                                                         <span class="text-[10px] font-bold text-error">Off</span>
-                                                    @endunless
+                                                    @endif
+                                                    @if($sc->is_temporary)
+                                                        <span class="text-[10px] font-bold text-primary">Temp</span>
+                                                    @endif
                                                 </div>
                                             @else
                                                 <span class="text-outline-variant select-none">—</span>

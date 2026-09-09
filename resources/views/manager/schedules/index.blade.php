@@ -173,7 +173,7 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Teacher</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Student</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</th>
-                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Active</th>
+                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Status</th>
                         <th class="px-lg py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                     </tr>
                 </thead>
@@ -200,11 +200,52 @@
                                 {{ $schedule->default_p2t_amount ?? '—' }}
                             </td>
                             <td class="px-lg py-md">
-                                <label class="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" class="sr-only peer" {{ $schedule->is_active ? 'checked' : '' }}
-                                           onchange="toggleScheduleActive({{ $schedule->id }}, this)">
-                                    <div class="w-9 h-5 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
-                                </label>
+                                <div x-data="{ pausing: false }">
+                                    <span class="inline-flex items-center px-sm py-2xs rounded-full text-label-sm font-semibold {{ $schedule->is_temporary ? 'bg-tertiary/10 text-tertiary' : 'bg-primary/10 text-primary' }}">
+                                        {{ $schedule->is_temporary ? 'Temporary' : 'Permanent' }}
+                                    </span>
+
+                                    @if($schedule->is_temporary)
+                                        {{-- Temporary schedules have no manual Pause/Resume — they self-delete at expires_on. --}}
+                                        <span class="block mt-xs text-label-sm text-secondary">
+                                            Expires {{ $schedule->expires_on?->format('d/m/Y') }}
+                                        </span>
+                                    @else
+                                        @if($schedule->isPausedToday())
+                                            <span class="inline-flex items-center gap-xs text-label-sm text-error mt-xs">
+                                                <span class="material-symbols-outlined text-[14px]">pause_circle</span>
+                                                Paused until {{ $schedule->paused_until->format('d/m/Y') }}
+                                            </span>
+                                            <button type="button" onclick="resumeSchedule({{ $schedule->id }}, this)"
+                                                    class="block text-label-sm text-primary hover:underline mt-xs">Resume now</button>
+                                        @else
+                                            <span class="inline-flex items-center gap-xs text-label-sm text-on-surface mt-xs">
+                                                <span class="material-symbols-outlined text-[14px] text-primary">check_circle</span>
+                                                Active
+                                            </span>
+                                            @if($schedule->hasScheduledFuturePause())
+                                                <span class="block text-label-sm text-secondary mt-xs">
+                                                    Scheduled pause: {{ $schedule->paused_from->format('d/m/Y') }}–{{ $schedule->paused_until->format('d/m/Y') }}
+                                                </span>
+                                            @endif
+                                            <button type="button" @click="pausing = true" x-show="!pausing"
+                                                    class="block text-label-sm text-primary hover:underline mt-xs">{{ $schedule->hasScheduledFuturePause() ? 'Change pause' : 'Pause' }}</button>
+                                            <form x-show="pausing" x-cloak onsubmit="return pauseSchedule(event, {{ $schedule->id }})"
+                                                  class="space-y-xs mt-xs">
+                                                <input type="date" name="paused_from" required
+                                                       value="{{ $schedule->paused_from?->toDateString() }}"
+                                                       class="w-full border border-outline-variant rounded-lg px-sm py-xs text-label-sm text-on-surface bg-surface-container-lowest">
+                                                <input type="date" name="paused_until" required
+                                                       value="{{ $schedule->paused_until?->toDateString() }}"
+                                                       class="w-full border border-outline-variant rounded-lg px-sm py-xs text-label-sm text-on-surface bg-surface-container-lowest">
+                                                <div class="flex gap-xs">
+                                                    <button type="submit" class="text-label-sm text-primary hover:underline">Apply</button>
+                                                    <button type="button" @click="pausing = false" class="text-label-sm text-secondary hover:underline">Cancel</button>
+                                                </div>
+                                            </form>
+                                        @endif
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-lg py-md">
                                 <div class="flex items-center justify-end gap-sm">
@@ -251,27 +292,85 @@
     </div>
 
     <script>
-async function toggleScheduleActive(id, checkbox) {
-    checkbox.disabled = true;
-    try {
-        const res = await fetch(`/manager/schedules/${id}/toggle-active`, {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                'Accept': 'application/json',
-            },
-        });
-        if (!res.ok) {
-            checkbox.checked = !checkbox.checked;
-            return;
+const SCHEDULE_FIELD_ERROR_BUILDERS = {
+    paused_from(rawMessage) {
+        if (rawMessage.includes('required')) {
+            return 'Please enter a pause start date.';
         }
-        const data = await res.json();
-        checkbox.checked = data.is_active;
-    } catch (e) {
-        checkbox.checked = !checkbox.checked;
-    } finally {
-        checkbox.disabled = false;
+        if (rawMessage.includes('after or equal to')) {
+            return 'The pause start date must be today or a future date.';
+        }
+        return 'Invalid pause start date.';
+    },
+    paused_until(rawMessage) {
+        if (rawMessage.includes('required')) {
+            return 'Please enter a pause end date.';
+        }
+        if (rawMessage.includes('after or equal to')) {
+            return 'The pause end date must be on or after the start date.';
+        }
+        return 'Invalid pause end date.';
+    },
+};
+
+function describeScheduleErrors(errors) {
+    const lines = [];
+    for (const field in (errors || {})) {
+        (errors[field] || []).forEach(message => {
+            if (SCHEDULE_FIELD_ERROR_BUILDERS[field]) {
+                lines.push(SCHEDULE_FIELD_ERROR_BUILDERS[field](message));
+            } else {
+                lines.push(message);
+            }
+        });
+    }
+    return lines.join('\n') || 'This action could not be completed.';
+}
+
+async function showScheduleError(res, title) {
+    const data = await res.json().catch(() => ({}));
+    Alpine.store('infoModal').show(describeScheduleErrors(data.errors), title);
+}
+
+function pauseSchedule(event, id) {
+    event.preventDefault();
+    const form = event.target;
+    fetch(`/manager/schedules/${id}/pause`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify({
+            paused_from: form.paused_from.value,
+            paused_until: form.paused_until.value,
+        }),
+    }).then(res => {
+        if (res.ok) {
+            window.location.reload();
+        } else {
+            showScheduleError(res, 'Unable to pause this schedule');
+        }
+    });
+    return false;
+}
+
+async function resumeSchedule(id, button) {
+    button.disabled = true;
+    const res = await fetch(`/manager/schedules/${id}/resume`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json',
+        },
+    });
+    if (res.ok) {
+        window.location.reload();
+    } else {
+        button.disabled = false;
+        showScheduleError(res, 'Unable to resume this schedule');
     }
 }
     </script>

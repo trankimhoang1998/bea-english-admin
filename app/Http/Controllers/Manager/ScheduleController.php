@@ -9,6 +9,7 @@ use App\Models\Teacher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class ScheduleController extends Controller
@@ -57,6 +58,8 @@ class ScheduleController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
         $data = $request->validate([
             'teacher_id'  => ['required', 'exists:teachers,id'],
             'student_id'  => ['required', 'exists:students,id'],
@@ -64,9 +67,15 @@ class ScheduleController extends Controller
             'start_time'  => ['required', 'date_format:H:i'],
             'end_time'    => ['required', 'date_format:H:i', 'after:start_time'],
             'default_p2t_amount' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'is_temporary' => ['required', 'boolean'],
+            'expires_on'  => ['required_if:is_temporary,1', 'nullable', 'date', "after_or_equal:{$today}"],
         ]);
 
-        if ($error = $this->checkConflict($data)) {
+        if (! $data['is_temporary']) {
+            $data['expires_on'] = null;
+        }
+
+        if ($error = Schedule::conflictsWith($data)) {
             return back()->withInput()->withErrors(['start_time' => $error]);
         }
 
@@ -87,49 +96,100 @@ class ScheduleController extends Controller
 
     public function update(Request $request, Schedule $schedule): RedirectResponse
     {
-        $data = $request->validate([
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
+        $rules = [
             'teacher_id'  => ['required', 'exists:teachers,id'],
             'student_id'  => ['required', 'exists:students,id'],
             'day_of_week' => ['required', 'in:mon,tue,wed,thu,fri,sat,sun'],
             'start_time'  => ['required', 'date_format:H:i'],
             'end_time'    => ['required', 'date_format:H:i', 'after:start_time'],
             'default_p2t_amount' => ['nullable', 'integer', 'min:0', 'max:999'],
-        ]);
+        ];
 
-        if ($error = $this->checkConflict($data, $schedule->id)) {
+        // A schedule's Type (Permanent/Temporary) is fixed at creation and cannot
+        // be changed via edit — only its expiry date remains editable, and only
+        // when the schedule already is Temporary.
+        $rules['expires_on'] = $schedule->is_temporary
+            ? ['required', 'date', "after_or_equal:{$today}"]
+            : ['nullable'];
+
+        $data = $request->validate($rules);
+
+        $data['is_temporary'] = $schedule->is_temporary;
+        if (! $data['is_temporary']) {
+            $data['expires_on'] = null;
+        }
+
+        $slotUnchanged = (int) $schedule->teacher_id === (int) $data['teacher_id']
+            && (int) $schedule->student_id === (int) $data['student_id']
+            && $schedule->day_of_week === $data['day_of_week']
+            && substr($schedule->start_time, 0, 5) === $data['start_time']
+            && substr($schedule->end_time, 0, 5) === $data['end_time'];
+
+        if (! ($schedule->isPausedToday() && $slotUnchanged) && $error = Schedule::conflictsWith($data, $schedule->id)) {
             return back()->withInput()->withErrors(['start_time' => $error]);
         }
 
+        $oldTeacherId = (int) $schedule->teacher_id;
+        $oldStudentId = (int) $schedule->student_id;
+
         $schedule->update($data);
+
+        if ($oldTeacherId !== (int) $data['teacher_id'] || $oldStudentId !== (int) $data['student_id']) {
+            Schedule::cleanupOrphanedClassLink($oldTeacherId, $oldStudentId);
+        }
 
         return redirect()->route('manager.schedules.index')
             ->with('success', 'Schedule updated successfully.');
     }
 
-    private function checkConflict(array $data, ?int $excludeId = null): ?string
+    public function pause(Request $request, Schedule $schedule): JsonResponse
     {
-        $base = fn(string $col, mixed $val) => Schedule::where($col, $val)
-            ->where('day_of_week', $data['day_of_week'])
-            ->where('start_time', '<', $data['end_time'])
-            ->where('end_time', '>', $data['start_time'])
-            ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId));
-
-        if ($base('teacher_id', $data['teacher_id'])->exists()) {
-            return 'This teacher already has a schedule that overlaps this time slot on this day.';
+        if ($schedule->is_temporary) {
+            return response()->json(['errors' => ['schedule' => ['A Temporary schedule cannot be paused directly — edit it to reassign, or let it expire automatically.']]], 422);
         }
 
-        if ($base('student_id', $data['student_id'])->exists()) {
-            return 'This student already has a schedule that overlaps this time slot on this day.';
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
+        $validator = Validator::make($request->all(), [
+            'paused_from' => ['required', 'date', "after_or_equal:{$today}"],
+            'paused_until' => ['required', 'date', 'after_or_equal:paused_from'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        return null;
+        $schedule->update($validator->validated());
+
+        return response()->json([
+            'paused_from' => $schedule->paused_from->toDateString(),
+            'paused_until' => $schedule->paused_until->toDateString(),
+        ]);
     }
 
-    public function toggleActive(Schedule $schedule): JsonResponse
+    public function resume(Schedule $schedule): JsonResponse
     {
-        $schedule->update(['is_active' => ! $schedule->is_active]);
+        if ($schedule->is_temporary) {
+            return response()->json(['errors' => ['schedule' => ['A Temporary schedule cannot be resumed directly — edit it to reassign, or let it expire automatically.']]], 422);
+        }
 
-        return response()->json(['is_active' => $schedule->is_active]);
+        $data = [
+            'day_of_week' => $schedule->day_of_week,
+            'start_time' => $schedule->start_time,
+            'end_time' => $schedule->end_time,
+            'teacher_id' => $schedule->teacher_id,
+            'student_id' => $schedule->student_id,
+        ];
+
+        if ($error = Schedule::conflictsWith($data, $schedule->id)) {
+            return response()->json(['errors' => ['schedule' => [$error]]], 422);
+        }
+
+        $schedule->update(['paused_from' => null, 'paused_until' => null]);
+
+        return response()->json(['paused' => false]);
     }
 
     public function destroy(Schedule $schedule): RedirectResponse

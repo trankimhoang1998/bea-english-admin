@@ -153,6 +153,27 @@
                     @enderror
                 </div>
 
+                {{-- Type (fixed at creation, cannot be changed) --}}
+                <div class="space-y-xs">
+                    <label class="block text-label-md font-semibold text-on-surface">Type</label>
+                    <p class="text-body-sm text-on-surface">
+                        {{ $schedule->is_temporary ? 'Temporary' : 'Permanent' }}
+                        <span class="text-label-sm text-secondary">(fixed at creation — delete and recreate to change)</span>
+                    </p>
+
+                    @if($schedule->is_temporary)
+                        <div class="pt-sm space-y-xs">
+                            <label for="expires_on" class="block text-label-md font-semibold text-on-surface">Expires On</label>
+                            <input id="expires_on" name="expires_on" type="date"
+                                   value="{{ old('expires_on', $schedule->expires_on?->toDateString()) }}"
+                                   class="w-full border border-outline-variant rounded-lg px-md py-sm focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all text-body-sm text-on-surface bg-surface-container-lowest">
+                            @error('expires_on')
+                                <p class="text-label-sm text-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+                </div>
+
                 {{-- Day of Week --}}
                 <div class="space-y-xs">
                     <label for="day_of_week" class="block text-label-md font-semibold text-on-surface">Day of Week</label>

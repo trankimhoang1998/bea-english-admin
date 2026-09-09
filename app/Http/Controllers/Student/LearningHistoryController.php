@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Models\TeachingHistory;
 use Illuminate\Http\Request;
@@ -28,7 +29,16 @@ class LearningHistoryController extends Controller
                         ->from('schedules')
                         ->whereColumn('schedules.teacher_id', 'class_links.teacher_id')
                         ->whereColumn('schedules.student_id', 'class_links.student_id');
-                });
+                })->addSelect([
+                    'has_permanent_schedule' => Schedule::selectRaw('COUNT(*) > 0')
+                        ->whereColumn('teacher_id', 'class_links.teacher_id')
+                        ->whereColumn('student_id', 'class_links.student_id')
+                        ->where('is_temporary', false),
+                    'has_temporary_schedule' => Schedule::selectRaw('COUNT(*) > 0')
+                        ->whereColumn('teacher_id', 'class_links.teacher_id')
+                        ->whereColumn('student_id', 'class_links.student_id')
+                        ->where('is_temporary', true),
+                ]);
             },
             'classLinks.teacher.user',
         ]);
