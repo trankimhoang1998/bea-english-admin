@@ -104,11 +104,12 @@ class TeacherController extends Controller
         $teacher->load('user');
 
         $data = $request->validate([
-            'name'       => ['required', 'string', 'max:255'],
-            'username'   => ['required', 'string', 'max:50', Rule::unique('users', 'username')->ignore($teacher->user_id)],
-            'password'   => ['nullable', 'string', 'min:8'],
-            'teacher_id' => ['required', 'string', 'max:50', Rule::unique('teachers', 'teacher_id')->ignore($teacher->id)],
-            'experience' => ['required', 'string', 'max:100'],
+            'name'         => ['required', 'string', 'max:255'],
+            'username'     => ['required', 'string', 'max:50', Rule::unique('users', 'username')->ignore($teacher->user_id)],
+            'password'     => ['nullable', 'string', 'min:8'],
+            'teacher_id'   => ['required', 'string', 'max:50', Rule::unique('teachers', 'teacher_id')->ignore($teacher->id)],
+            'experience'   => ['required', 'string', 'max:100'],
+            'voov_account' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $userUpdate = ['name' => $data['name'], 'username' => $data['username']];
@@ -118,8 +119,9 @@ class TeacherController extends Controller
         $teacher->user->update($userUpdate);
 
         $teacher->update([
-            'teacher_id' => $data['teacher_id'],
-            'experience' => $data['experience'],
+            'teacher_id'   => $data['teacher_id'],
+            'experience'   => $data['experience'],
+            'voov_account' => $data['voov_account'] ?: null,
         ]);
 
         return redirect()->route('manager.teachers.index')

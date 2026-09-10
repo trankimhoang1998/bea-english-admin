@@ -25,6 +25,7 @@ class ClassLinkController extends Controller
             'student_id' => ['required', 'integer', 'exists:students,id'],
             'class_id'   => ['nullable', 'string', 'max:100'],
             'class_link' => ['nullable', 'url', 'max:500'],
+            'expires_on' => ['nullable', 'date'],
         ]);
 
         // Ensure this student is actually taught by this teacher
@@ -35,7 +36,7 @@ class ClassLinkController extends Controller
 
         ClassLink::updateOrCreate(
             ['teacher_id' => $teacher->id, 'student_id' => $data['student_id']],
-            ['class_id' => $data['class_id'], 'class_link' => $data['class_link']]
+            ['class_id' => $data['class_id'], 'class_link' => $data['class_link'], 'expires_on' => $data['expires_on'] ?? null]
         );
 
         return back()->with('success', 'Class link saved.');
@@ -49,6 +50,7 @@ class ClassLinkController extends Controller
         $data = $request->validate([
             'class_id'   => ['nullable', 'string', 'max:100'],
             'class_link' => ['nullable', 'url', 'max:500'],
+            'expires_on' => ['nullable', 'date'],
         ]);
         $classLink->update($data);
 
@@ -60,7 +62,7 @@ class ClassLinkController extends Controller
         $teacher = $this->teacher();
         abort_unless($classLink->teacher_id === $teacher->id, 403);
 
-        $classLink->update(['class_id' => null, 'class_link' => null]);
+        $classLink->update(['class_id' => null, 'class_link' => null, 'expires_on' => null]);
 
         return back()->with('success', 'Class link cleared.');
     }

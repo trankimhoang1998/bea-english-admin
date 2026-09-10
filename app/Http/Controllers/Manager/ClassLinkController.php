@@ -46,6 +46,7 @@ class ClassLinkController extends Controller
         $data = $request->validate([
             'class_id'   => ['nullable', 'string', 'max:100'],
             'class_link' => ['nullable', 'url', 'max:500'],
+            'expires_on' => ['nullable', 'date'],
         ]);
         $classLink->update($data);
 
@@ -54,7 +55,7 @@ class ClassLinkController extends Controller
 
     public function destroy(ClassLink $classLink): RedirectResponse
     {
-        $classLink->update(['class_id' => null, 'class_link' => null]);
+        $classLink->update(['class_id' => null, 'class_link' => null, 'expires_on' => null]);
         return back()->with('success', 'Class link cleared.');
     }
 }

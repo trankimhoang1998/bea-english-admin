@@ -39,6 +39,12 @@
                     <dd class="font-semibold text-body-sm text-on-surface">{{ $teacher->teachingHistories->count() }} lessons</dd>
                 </div>
             </dl>
+            @if($teacher->voov_account)
+                <div class="mt-lg bg-surface-container-low rounded-xl p-md">
+                    <p class="text-label-sm text-secondary mb-xs">VooV Account</p>
+                    <p class="text-body-sm text-on-surface whitespace-pre-line">{{ $teacher->voov_account }}</p>
+                </div>
+            @endif
         </div>
 
         {{-- Weekly Teaching Schedule --}}

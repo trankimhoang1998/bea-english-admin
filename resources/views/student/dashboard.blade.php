@@ -201,6 +201,12 @@
                                 <p class="text-body-sm text-secondary/60 italic">Not available yet</p>
                                 @endif
                             </div>
+                            @if($cl->expires_on)
+                                <span class="inline-flex items-center gap-xs bg-orange-50 border border-orange-200 rounded-lg px-sm py-xs text-label-sm font-semibold text-orange-700">
+                                    <span class="material-symbols-outlined text-[14px]">event_busy</span>
+                                    Expires {{ $cl->expires_on->format('d/m/Y') }}
+                                </span>
+                            @endif
                         </div>
                     @endforeach
                 </div>

@@ -153,6 +153,13 @@
                 <h2 class="font-semibold text-headline-sm text-on-surface">Class Links</h2>
             </div>
 
+            @if($teacher->voov_account)
+                <div class="px-lg py-md border-b border-outline-variant bg-surface-container-low/40">
+                    <p class="text-label-sm font-semibold text-secondary uppercase tracking-wide mb-xs">VooV Account</p>
+                    <p class="text-body-sm text-on-surface whitespace-pre-line">{{ $teacher->voov_account }}</p>
+                </div>
+            @endif
+
             @if($students->isEmpty())
                 <div class="flex flex-col items-center py-xl text-secondary">
                     <span class="material-symbols-outlined text-[40px] mb-md opacity-30">group_off</span>
@@ -164,7 +171,7 @@
                         <thead>
                             <tr class="border-b border-outline-variant bg-surface-container-low">
                                 <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Student</th>
-                                <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Class ID / Class Link</th>
+                                <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Class ID / Class Link / Expires On</th>
                                 <th class="px-lg py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                             </tr>
                         </thead>
@@ -210,6 +217,12 @@
                                             @else
                                                 <span class="text-body-sm text-secondary/60 italic">Not available yet</span>
                                             @endif
+                                            @if($link?->expires_on)
+                                                <span class="inline-flex items-center gap-xs bg-orange-50 border border-orange-200 rounded-lg px-sm py-xs text-label-sm font-semibold text-orange-700">
+                                                    <span class="material-symbols-outlined text-[14px]">event_busy</span>
+                                                    Expires {{ $link->expires_on->format('d/m/Y') }}
+                                                </span>
+                                            @endif
                                         </div>
                                         {{-- Edit form (store or update) --}}
                                         <form x-show="editing" x-cloak method="POST"
@@ -230,6 +243,11 @@
                                                            maxlength="500" placeholder="https://voovmeeting.com/dm/LngItGq4Ga1L"
                                                            class="w-full border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all">
                                                     <p class="text-[10px] text-secondary mt-xs">Format: https://voovmeeting.com/dm/LngItGq4Ga1L</p>
+                                                </div>
+                                                <div>
+                                                    <label class="text-[10px] text-secondary">Expires on</label>
+                                                    <input type="date" name="expires_on" value="{{ $link?->expires_on?->toDateString() }}"
+                                                           class="w-full border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all">
                                                 </div>
                                             </div>
                                             <div class="flex items-center gap-xs shrink-0">
