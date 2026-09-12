@@ -222,6 +222,147 @@ class TeachingHistoryP2tLookupTest extends TestCase
         }
     }
 
+    public function test_logging_a_session_is_rejected_when_the_only_schedule_had_already_expired_by_the_taught_date(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $student = Student::factory()->create();
+
+        // This Temporary schedule's expiry had already passed by the taught_date itself —
+        // the arrangement was over before the lesson supposedly happened, so this isn't a
+        // valid late log of a past lesson; it should be rejected outright (not silently
+        // accepted with a null P2T rate).
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'default_p2t_amount' => 999,
+            'is_temporary' => true,
+            'expires_on' => '2026-09-13',
+        ]);
+
+        $mondayDate = \Carbon\Carbon::parse('2026-09-14');
+        $this->assertSame(1, $mondayDate->dayOfWeekIso);
+
+        $response = $this->actingAs($teacher->user)->post(route('teacher.histories.store'), [
+            'student_id' => $student->id,
+            'taught_date' => $mondayDate->toDateString(),
+            'time_from' => '18:00',
+            'time_to' => '18:25',
+            'duration' => '25',
+            'video_type' => 'link',
+            'video_link' => 'https://example.com/video',
+        ]);
+
+        $response->assertSessionHasErrors('student_id');
+        $this->assertDatabaseCount('teaching_histories', 0);
+    }
+
+    public function test_logging_a_session_is_rejected_via_fallback_when_the_only_schedule_had_already_expired_by_the_taught_date(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $student = Student::factory()->create();
+
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'day_of_week' => 'wed',
+            'start_time' => '20:00',
+            'end_time' => '20:25',
+            'default_p2t_amount' => 999,
+            'is_temporary' => true,
+            'expires_on' => '2026-09-13',
+        ]);
+
+        // Make-up lesson logged at a slot that matches neither the expired schedule's day/time,
+        // and the schedule had already expired before the taught_date — no usable schedule at all.
+        $mondayDate = \Carbon\Carbon::parse('2026-09-14');
+        $this->assertSame(1, $mondayDate->dayOfWeekIso);
+
+        $response = $this->actingAs($teacher->user)->post(route('teacher.histories.store'), [
+            'student_id' => $student->id,
+            'taught_date' => $mondayDate->toDateString(),
+            'time_from' => '15:00',
+            'time_to' => '15:25',
+            'duration' => '25',
+            'video_type' => 'link',
+            'video_link' => 'https://example.com/video',
+        ]);
+
+        $response->assertSessionHasErrors('student_id');
+        $this->assertDatabaseCount('teaching_histories', 0);
+    }
+
+    public function test_logging_a_session_is_rejected_when_the_only_schedule_has_not_started_yet(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $student = Student::factory()->create();
+
+        // Prepared in advance — starts next month, not yet in effect for a lesson taught now.
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'default_p2t_amount' => 999,
+            'is_temporary' => true,
+            'starts_on' => '2026-09-21',
+            'expires_on' => '2026-10-31',
+        ]);
+
+        $mondayDate = \Carbon\Carbon::parse('2026-09-14');
+        $this->assertSame(1, $mondayDate->dayOfWeekIso);
+
+        $response = $this->actingAs($teacher->user)->post(route('teacher.histories.store'), [
+            'student_id' => $student->id,
+            'taught_date' => $mondayDate->toDateString(),
+            'time_from' => '18:00',
+            'time_to' => '18:25',
+            'duration' => '25',
+            'video_type' => 'link',
+            'video_link' => 'https://example.com/video',
+        ]);
+
+        $response->assertSessionHasErrors('student_id');
+        $this->assertDatabaseCount('teaching_histories', 0);
+    }
+
+    public function test_logging_a_session_is_rejected_via_fallback_when_the_only_schedule_has_not_started_yet(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $student = Student::factory()->create();
+
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'student_id' => $student->id,
+            'day_of_week' => 'wed',
+            'start_time' => '20:00',
+            'end_time' => '20:25',
+            'default_p2t_amount' => 999,
+            'is_temporary' => true,
+            'starts_on' => '2026-09-21',
+            'expires_on' => '2026-10-31',
+        ]);
+
+        $mondayDate = \Carbon\Carbon::parse('2026-09-14');
+        $this->assertSame(1, $mondayDate->dayOfWeekIso);
+
+        $response = $this->actingAs($teacher->user)->post(route('teacher.histories.store'), [
+            'student_id' => $student->id,
+            'taught_date' => $mondayDate->toDateString(),
+            'time_from' => '15:00',
+            'time_to' => '15:25',
+            'duration' => '25',
+            'video_type' => 'link',
+            'video_link' => 'https://example.com/video',
+        ]);
+
+        $response->assertSessionHasErrors('student_id');
+        $this->assertDatabaseCount('teaching_histories', 0);
+    }
+
     public function test_logging_a_session_keeps_null_p2t_when_the_matching_slot_has_no_rate_set(): void
     {
         $teacher = Teacher::factory()->create();

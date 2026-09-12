@@ -207,9 +207,21 @@
 
                                     @if($schedule->is_temporary)
                                         {{-- Temporary schedules have no manual Pause/Resume — they self-delete at expires_on. --}}
-                                        <span class="block mt-xs text-label-sm text-secondary">
-                                            Expires {{ $schedule->expires_on?->format('d/m/Y') }}
-                                        </span>
+                                        @if($schedule->hasNotStartedYet())
+                                            <span class="block text-label-sm text-secondary">
+                                                Starts {{ $schedule->starts_on?->format('d/m/Y') }}
+                                            </span>
+                                        @endif
+                                        @if($schedule->isExpiredToday())
+                                            <span class="inline-flex items-center gap-xs text-label-sm text-error mt-xs">
+                                                <span class="material-symbols-outlined text-[14px]">error</span>
+                                                Expired {{ $schedule->expires_on?->format('d/m/Y') }} — pending cleanup
+                                            </span>
+                                        @else
+                                            <span class="block mt-xs text-label-sm text-secondary">
+                                                Expires {{ $schedule->expires_on?->format('d/m/Y') }}
+                                            </span>
+                                        @endif
                                     @else
                                         @if($schedule->isPausedToday())
                                             <span class="inline-flex items-center gap-xs text-label-sm text-error mt-xs">

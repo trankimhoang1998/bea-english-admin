@@ -21,15 +21,17 @@ class LearningHistoryController extends Controller
 
     public function dashboard()
     {
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
         $student = $this->student()->load([
-            'schedules.teacher.user',
-            'classLinks' => function ($query) {
-                $query->whereExists(function ($sub) {
-                    $sub->selectRaw('1')
-                        ->from('schedules')
-                        ->whereColumn('schedules.teacher_id', 'class_links.teacher_id')
-                        ->whereColumn('schedules.student_id', 'class_links.student_id');
-                })->addSelect([
+            'schedules' => fn ($q) => $q->effectiveOn($today)->with('teacher.user'),
+            'classLinks' => function ($query) use ($today) {
+                $query->whereExists(
+                    Schedule::whereColumn('teacher_id', 'class_links.teacher_id')
+                        ->whereColumn('student_id', 'class_links.student_id')
+                        ->effectiveOn($today)
+                        ->notPausedOn($today)
+                )->addSelect([
                     'has_permanent_schedule' => Schedule::selectRaw('COUNT(*) > 0')
                         ->whereColumn('teacher_id', 'class_links.teacher_id')
                         ->whereColumn('student_id', 'class_links.student_id')
@@ -37,7 +39,8 @@ class LearningHistoryController extends Controller
                     'has_temporary_schedule' => Schedule::selectRaw('COUNT(*) > 0')
                         ->whereColumn('teacher_id', 'class_links.teacher_id')
                         ->whereColumn('student_id', 'class_links.student_id')
-                        ->where('is_temporary', true),
+                        ->where('is_temporary', true)
+                        ->effectiveOn($today),
                 ]);
             },
             'classLinks.teacher.user',

@@ -67,4 +67,37 @@ class TeacherShowScheduleActiveStatusTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('Temp');
     }
+
+    public function test_show_hides_an_expired_but_undeleted_temporary_schedule(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $teacher = Teacher::factory()->create();
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'is_temporary' => true,
+            'expires_on' => now()->subDay()->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->get(route('manager.teachers.show', $teacher));
+
+        $response->assertOk();
+        $response->assertSee('No schedule assigned yet.');
+    }
+
+    public function test_show_hides_a_temporary_schedule_that_has_not_started_yet(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $teacher = Teacher::factory()->create();
+        Schedule::factory()->create([
+            'teacher_id' => $teacher->id,
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(10)->toDateString(),
+            'expires_on' => now()->addDays(20)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->get(route('manager.teachers.show', $teacher));
+
+        $response->assertOk();
+        $response->assertSee('No schedule assigned yet.');
+    }
 }

@@ -65,7 +65,12 @@ class TeacherController extends Controller
 
     public function show(Teacher $teacher, Request $request): View
     {
-        $teacher->load('user', 'schedules.student.user');
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
+        $teacher->load([
+            'user',
+            'schedules' => fn ($q) => $q->effectiveOn($today)->with('student.user'),
+        ]);
 
         $historyStudentIds = $teacher->teachingHistories()->distinct()->pluck('student_id');
 

@@ -68,11 +68,15 @@ class ScheduleController extends Controller
             'end_time'    => ['required', 'date_format:H:i', 'after:start_time'],
             'default_p2t_amount' => ['nullable', 'integer', 'min:0', 'max:999'],
             'is_temporary' => ['required', 'boolean'],
+            'starts_on'   => ['exclude_unless:is_temporary,1', 'nullable', 'date', "after_or_equal:{$today}", 'before_or_equal:expires_on'],
             'expires_on'  => ['required_if:is_temporary,1', 'nullable', 'date', "after_or_equal:{$today}"],
         ]);
 
-        if (! $data['is_temporary']) {
+        if ($data['is_temporary']) {
+            $data['starts_on'] = $data['starts_on'] ?? $today;
+        } else {
             $data['expires_on'] = null;
+            $data['starts_on'] = null;
         }
 
         if ($error = Schedule::conflictsWith($data)) {
@@ -109,14 +113,21 @@ class ScheduleController extends Controller
 
         // A schedule's Type (Permanent/Temporary) is fixed at creation and cannot
         // be changed via edit — only its expiry date remains editable, and only
-        // when the schedule already is Temporary.
+        // when the schedule already is Temporary. It must never precede the
+        // schedule's own (also fixed) starts_on, or a future-dated substitute
+        // could be saved with an inverted, already-expired range.
+        $expiresOnFloor = $schedule->starts_on && $schedule->starts_on->toDateString() > $today
+            ? $schedule->starts_on->toDateString()
+            : $today;
+
         $rules['expires_on'] = $schedule->is_temporary
-            ? ['required', 'date', "after_or_equal:{$today}"]
+            ? ['required', 'date', "after_or_equal:{$expiresOnFloor}"]
             : ['nullable'];
 
         $data = $request->validate($rules);
 
         $data['is_temporary'] = $schedule->is_temporary;
+        $data['starts_on'] = $schedule->starts_on?->toDateString();
         if (! $data['is_temporary']) {
             $data['expires_on'] = null;
         }
@@ -161,7 +172,13 @@ class ScheduleController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $schedule->update($validator->validated());
+        $data = $validator->validated();
+
+        if ($error = Schedule::temporarySubstituteOutsidePauseWindow($schedule, $data['paused_from'], $data['paused_until'])) {
+            return response()->json(['errors' => ['schedule' => [$error]]], 422);
+        }
+
+        $schedule->update($data);
 
         return response()->json([
             'paused_from' => $schedule->paused_from->toDateString(),

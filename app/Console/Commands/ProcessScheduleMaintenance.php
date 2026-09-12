@@ -19,6 +19,20 @@ class ProcessScheduleMaintenance extends Command
         $resumed = 0;
         $blocked = 0;
 
+        // Delete expired Temporary schedules first: a substitute whose expires_on has
+        // passed must not still count as a conflict when we try to resume the original
+        // it replaced below (they commonly share the same expiry/pause-end date).
+        $expiredTemporary = Schedule::where('is_temporary', true)
+            ->whereNotNull('expires_on')
+            ->where('expires_on', '<', $today)
+            ->get();
+
+        foreach ($expiredTemporary as $schedule) {
+            $schedule->delete();
+        }
+
+        $deleted = $expiredTemporary->count();
+
         $expiredPauses = Schedule::whereNotNull('paused_until')
             ->where('paused_until', '<', $today)
             ->get();
@@ -42,17 +56,6 @@ class ProcessScheduleMaintenance extends Command
             $schedule->update(['paused_from' => null, 'paused_until' => null]);
             $resumed++;
         }
-
-        $expiredTemporary = Schedule::where('is_temporary', true)
-            ->whereNotNull('expires_on')
-            ->where('expires_on', '<', $today)
-            ->get();
-
-        foreach ($expiredTemporary as $schedule) {
-            $schedule->delete();
-        }
-
-        $deleted = $expiredTemporary->count();
 
         $summary = "Resumed {$resumed} schedule(s), deleted {$deleted} expired temporary schedule(s).";
         if ($blocked > 0) {

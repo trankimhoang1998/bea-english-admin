@@ -207,4 +207,152 @@ class ScheduleConflictPauseTest extends TestCase
         $fresh = $temporary->fresh();
         $this->assertNotSame($newTeacher->id, $fresh->teacher_id);
     }
+
+    public function test_creating_a_temporary_schedule_in_advance_does_not_conflict_when_the_original_pause_fully_covers_it(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $original = Schedule::factory()->create([
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'paused_from' => now()->addDays(5)->toDateString(),
+            'paused_until' => now()->addDays(15)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->post(route('manager.schedules.store'), [
+            'teacher_id' => \App\Models\Teacher::factory()->create()->id,
+            'student_id' => $original->student_id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'is_temporary' => '1',
+            'starts_on' => now()->addDays(5)->toDateString(),
+            'expires_on' => now()->addDays(15)->toDateString(),
+        ]);
+
+        $response->assertRedirect(route('manager.schedules.index'));
+        $this->assertDatabaseCount('schedules', 2);
+    }
+
+    public function test_creating_a_temporary_schedule_in_advance_conflicts_when_it_starts_before_the_pause_begins(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $original = Schedule::factory()->create([
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'paused_from' => now()->addDays(5)->toDateString(),
+            'paused_until' => now()->addDays(15)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->post(route('manager.schedules.store'), [
+            'teacher_id' => \App\Models\Teacher::factory()->create()->id,
+            'student_id' => $original->student_id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'is_temporary' => '1',
+            'starts_on' => now()->toDateString(),
+            'expires_on' => now()->addDays(15)->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors('start_time');
+        $this->assertDatabaseCount('schedules', 1);
+    }
+
+    public function test_creating_a_temporary_schedule_in_advance_conflicts_when_it_extends_past_the_pause_end(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $original = Schedule::factory()->create([
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'paused_from' => now()->addDays(5)->toDateString(),
+            'paused_until' => now()->addDays(15)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->post(route('manager.schedules.store'), [
+            'teacher_id' => \App\Models\Teacher::factory()->create()->id,
+            'student_id' => $original->student_id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'is_temporary' => '1',
+            'starts_on' => now()->addDays(5)->toDateString(),
+            'expires_on' => now()->addDays(20)->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors('start_time');
+        $this->assertDatabaseCount('schedules', 1);
+    }
+
+    public function test_two_temporary_schedules_with_non_overlapping_date_ranges_do_not_conflict(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $existing = Schedule::factory()->create([
+            'teacher_id' => \App\Models\Teacher::factory()->create()->id,
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(5)->toDateString(),
+            'expires_on' => now()->addDays(15)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->post(route('manager.schedules.store'), [
+            'teacher_id' => $existing->teacher_id,
+            'student_id' => \App\Models\Student::factory()->create()->id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'is_temporary' => '1',
+            'starts_on' => now()->addDays(20)->toDateString(),
+            'expires_on' => now()->addDays(30)->toDateString(),
+        ]);
+
+        $response->assertRedirect(route('manager.schedules.index'));
+        $this->assertDatabaseCount('schedules', 2);
+    }
+
+    public function test_two_temporary_schedules_with_overlapping_date_ranges_still_conflict(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $existing = Schedule::factory()->create([
+            'teacher_id' => \App\Models\Teacher::factory()->create()->id,
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(5)->toDateString(),
+            'expires_on' => now()->addDays(25)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->post(route('manager.schedules.store'), [
+            'teacher_id' => $existing->teacher_id,
+            'student_id' => \App\Models\Student::factory()->create()->id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'is_temporary' => '1',
+            'starts_on' => now()->addDays(20)->toDateString(),
+            'expires_on' => now()->addDays(30)->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors('start_time');
+        $this->assertDatabaseCount('schedules', 1);
+    }
+
+    public function test_an_expired_but_undeleted_temporary_schedule_does_not_block_a_new_schedule(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $expired = Schedule::factory()->create([
+            'teacher_id' => \App\Models\Teacher::factory()->create()->id,
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'is_temporary' => true,
+            'starts_on' => now()->subDays(20)->toDateString(),
+            'expires_on' => now()->subDay()->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->post(route('manager.schedules.store'), [
+            'teacher_id' => $expired->teacher_id,
+            'student_id' => \App\Models\Student::factory()->create()->id,
+            'day_of_week' => 'mon',
+            'start_time' => '18:00',
+            'end_time' => '18:25',
+            'is_temporary' => '0',
+        ]);
+
+        $response->assertRedirect(route('manager.schedules.index'));
+        $this->assertDatabaseCount('schedules', 2);
+    }
 }

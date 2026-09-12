@@ -62,4 +62,35 @@ class DashboardScheduleActiveStatusTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('Temp');
     }
+
+    public function test_dashboard_hides_an_expired_but_undeleted_temporary_schedule(): void
+    {
+        $student = Student::factory()->create();
+        Schedule::factory()->create([
+            'student_id' => $student->id,
+            'is_temporary' => true,
+            'expires_on' => now()->subDay()->toDateString(),
+        ]);
+
+        $response = $this->actingAs($student->user)->get(route('student.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('No schedule assigned yet.');
+    }
+
+    public function test_dashboard_hides_a_temporary_schedule_that_has_not_started_yet(): void
+    {
+        $student = Student::factory()->create();
+        Schedule::factory()->create([
+            'student_id' => $student->id,
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(10)->toDateString(),
+            'expires_on' => now()->addDays(20)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($student->user)->get(route('student.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('No schedule assigned yet.');
+    }
 }

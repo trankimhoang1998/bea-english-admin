@@ -93,6 +93,29 @@ class ProcessScheduleMaintenanceTest extends TestCase
         }
     }
 
+    public function test_resumes_the_original_when_its_temporary_substitute_expires_on_the_same_day(): void
+    {
+        $original = Schedule::factory()->create([
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'paused_from' => now('Asia/Ho_Chi_Minh')->subDays(30)->toDateString(),
+            'paused_until' => now('Asia/Ho_Chi_Minh')->subDay()->toDateString(),
+        ]);
+        $substitute = Schedule::factory()->create([
+            'teacher_id' => $original->teacher_id,
+            'student_id' => $original->student_id,
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'is_temporary' => true,
+            'expires_on' => now('Asia/Ho_Chi_Minh')->subDay()->toDateString(),
+        ]);
+
+        $this->artisan('schedules:process-maintenance')->assertExitCode(0);
+
+        $this->assertModelMissing($substitute);
+        $fresh = $original->fresh();
+        $this->assertNull($fresh->paused_from);
+        $this->assertNull($fresh->paused_until);
+    }
+
     public function test_leaves_a_schedule_paused_when_reactivation_would_conflict(): void
     {
         $schedule = Schedule::factory()->create([

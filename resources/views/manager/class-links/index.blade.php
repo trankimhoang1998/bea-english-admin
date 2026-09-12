@@ -116,6 +116,12 @@
                                         @if($cl->has_temporary_schedule)
                                             <span class="inline-flex items-center px-sm py-2xs rounded-full text-label-sm font-semibold bg-tertiary/10 text-tertiary">Temporary</span>
                                         @endif
+                                        @if(! $cl->has_permanent_schedule && ! $cl->has_temporary_schedule)
+                                            <span class="inline-flex items-center gap-xs px-sm py-2xs rounded-full text-label-sm font-semibold bg-orange-50 text-orange-700">
+                                                <span class="material-symbols-outlined text-[13px]">error</span>
+                                                No active schedule
+                                            </span>
+                                        @endif
                                     </div>
                                 </td>
                                 {{-- Class ID / Class Link --}}

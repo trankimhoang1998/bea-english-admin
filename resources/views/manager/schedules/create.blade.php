@@ -188,6 +188,20 @@
                         @enderror
                     </div>
 
+                    {{-- Starts On (Temporary only) --}}
+                    <div x-show="isTemporary" x-cloak class="space-y-xs">
+                        <label for="starts_on" class="block text-label-md font-semibold text-on-surface">
+                            Starts On <span class="text-secondary font-normal">(leave blank to start immediately)</span>
+                        </label>
+                        <input id="starts_on" name="starts_on" type="date"
+                               value="{{ old('starts_on') }}"
+                               class="w-full border border-outline-variant rounded-lg px-md py-sm focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all text-body-sm text-on-surface bg-surface-container-lowest">
+                        <p class="text-[10px] text-secondary">Set a future date to prepare a substitute ahead of a scheduled pause.</p>
+                        @error('starts_on')
+                            <p class="text-label-sm text-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     {{-- Expires On (Temporary only) --}}
                     <div x-show="isTemporary" x-cloak class="space-y-xs">
                         <label for="expires_on" class="block text-label-md font-semibold text-on-surface">Expires On</label>

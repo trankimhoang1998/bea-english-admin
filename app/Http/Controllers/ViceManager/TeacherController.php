@@ -28,7 +28,13 @@ class TeacherController extends Controller
 
     public function show(Teacher $teacher): View
     {
-        $teacher->load('user', 'schedules.student.user', 'teachingHistories.student.user');
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
+        $teacher->load([
+            'user',
+            'schedules' => fn ($q) => $q->effectiveOn($today)->with('student.user'),
+            'teachingHistories.student.user',
+        ]);
 
         return view('vice-manager.teachers.show', compact('teacher'));
     }

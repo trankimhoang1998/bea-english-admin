@@ -28,15 +28,21 @@ class ClassLinkController extends Controller
             'expires_on' => ['nullable', 'date'],
         ]);
 
-        // Ensure this student is actually taught by this teacher
+        // Ensure this student is actually, currently taught by this teacher —
+        // not a not-yet-started or paused arrangement they can't act on right now.
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
         abort_unless(
-            Schedule::where('teacher_id', $teacher->id)->where('student_id', $data['student_id'])->exists(),
+            Schedule::where('teacher_id', $teacher->id)
+                ->where('student_id', $data['student_id'])
+                ->effectiveOn($today)
+                ->notPausedOn($today)
+                ->exists(),
             403
         );
 
         ClassLink::updateOrCreate(
             ['teacher_id' => $teacher->id, 'student_id' => $data['student_id']],
-            ['class_id' => $data['class_id'], 'class_link' => $data['class_link'], 'expires_on' => $data['expires_on'] ?? null]
+            ['class_id' => $data['class_id'] ?? null, 'class_link' => $data['class_link'] ?? null, 'expires_on' => $data['expires_on'] ?? null]
         );
 
         return back()->with('success', 'Class link saved.');

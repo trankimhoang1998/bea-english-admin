@@ -24,7 +24,12 @@ class TeachingHistoryController extends Controller
 
     public function dashboard(): View
     {
-        $teacher = $this->teacher()->load('schedules.student.user', 'user');
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
+        $teacher = $this->teacher()->load([
+            'schedules' => fn ($q) => $q->effectiveOn($today)->with('student.user'),
+            'user',
+        ]);
 
         $days = [
             'mon' => 'Mon',
@@ -36,7 +41,11 @@ class TeachingHistoryController extends Controller
             'sun' => 'Sun',
         ];
 
-        $studentIds = Schedule::where('teacher_id', $teacher->id)->distinct()->pluck('student_id');
+        $studentIds = Schedule::where('teacher_id', $teacher->id)
+            ->effectiveOn($today)
+            ->notPausedOn($today)
+            ->distinct()
+            ->pluck('student_id');
         $students = Student::whereIn('id', $studentIds)
             ->with(['user', 'classLinks' => fn($q) => $q->where('teacher_id', $teacher->id)])
             ->addSelect([
@@ -47,7 +56,8 @@ class TeachingHistoryController extends Controller
                 'has_temporary_schedule' => Schedule::selectRaw('COUNT(*) > 0')
                     ->whereColumn('student_id', 'students.id')
                     ->where('teacher_id', $teacher->id)
-                    ->where('is_temporary', true),
+                    ->where('is_temporary', true)
+                    ->effectiveOn($today),
             ])
             ->orderBy('student_id')
             ->get();
@@ -84,7 +94,7 @@ class TeachingHistoryController extends Controller
 
         $p2tTotal  = (clone $query)->sum('p2t_amount');
         $histories = $query->orderByDesc('taught_date')->orderByDesc('time_from')->paginate(10)->withQueryString();
-        $students  = Student::whereHas('schedules', fn($q) => $q->where('teacher_id', $teacher->id))
+        $students  = Student::whereHas('teachingHistories', fn($q) => $q->where('teacher_id', $teacher->id))
             ->with('user')->get();
 
         return view('teacher.histories.index', compact('histories', 'students', 'p2tTotal', 'teacher'));
@@ -93,8 +103,10 @@ class TeachingHistoryController extends Controller
     public function create(): View
     {
         $teacher = $this->teacher();
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
 
-        $students = Student::whereHas('schedules', fn($q) => $q->where('teacher_id', $teacher->id))
+        $students = Student::whereHas('schedules', fn($q) => $q->where('teacher_id', $teacher->id)
+                ->effectiveOn($today)->notPausedOn($today))
             ->with('user')
             ->get();
 
@@ -121,6 +133,18 @@ class TeachingHistoryController extends Controller
             $rules['video'] = ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime', 'max:512000'];
         }
         $data = $request->validate($rules);
+
+        $hasUsableSchedule = Schedule::where('teacher_id', $teacher->id)
+            ->where('student_id', $data['student_id'])
+            ->effectiveOn($data['taught_date'])
+            ->notPausedOn($data['taught_date'])
+            ->exists();
+
+        if (! $hasUsableSchedule) {
+            return back()->withInput()->withErrors([
+                'student_id' => 'This student does not have an active schedule with you on the taught date.',
+            ]);
+        }
 
         $data['teacher_id'] = $teacher->id;
         if ($error = $this->checkConflict($data)) {
@@ -151,6 +175,7 @@ class TeachingHistoryController extends Controller
             ->whereTime('start_time', $data['time_from'] . ':00')
             ->whereTime('end_time', $data['time_to'] . ':00')
             ->notPausedOn($data['taught_date'])
+            ->effectiveOn($data['taught_date'])
             ->first();
 
         $defaultP2t = $exactMatch
@@ -158,6 +183,7 @@ class TeachingHistoryController extends Controller
             : Schedule::where('teacher_id', $teacher->id)
                 ->where('student_id', $data['student_id'])
                 ->notPausedOn($data['taught_date'])
+                ->effectiveOn($data['taught_date'])
                 ->value('default_p2t_amount');
 
         TeachingHistory::create([
@@ -197,8 +223,13 @@ class TeachingHistoryController extends Controller
         }
 
         $teacher = $this->teacher();
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
 
-        $students = Student::whereHas('schedules', fn($q) => $q->where('teacher_id', $teacher->id))
+        $students = Student::where(function ($q) use ($teacher, $today, $history) {
+                $q->whereHas('schedules', fn($sq) => $sq->where('teacher_id', $teacher->id)
+                        ->effectiveOn($today)->notPausedOn($today))
+                    ->orWhere('id', $history->student_id);
+            })
             ->with('user')
             ->get();
 
@@ -229,6 +260,18 @@ class TeachingHistoryController extends Controller
             $rules['video'] = ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime', 'max:512000'];
         }
         $data = $request->validate($rules);
+
+        $hasUsableSchedule = Schedule::where('teacher_id', $history->teacher_id)
+            ->where('student_id', $data['student_id'])
+            ->effectiveOn($data['taught_date'])
+            ->notPausedOn($data['taught_date'])
+            ->exists();
+
+        if (! $hasUsableSchedule) {
+            return back()->withInput()->withErrors([
+                'student_id' => 'This student does not have an active schedule with you on the taught date.',
+            ]);
+        }
 
         $data['teacher_id'] = $history->teacher_id;
         if ($error = $this->checkConflict($data, $history->id)) {

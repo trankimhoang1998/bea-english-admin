@@ -115,6 +115,145 @@ class ScheduleModelTest extends TestCase
         $this->assertTrue($ids->contains($notPausedThen->id));
     }
 
+    public function test_is_expired_on_is_true_when_date_is_after_a_temporary_schedules_expiry(): void
+    {
+        $schedule = Schedule::factory()->create([
+            'is_temporary' => true,
+            'expires_on' => '2026-01-31',
+        ]);
+
+        $this->assertTrue($schedule->isExpiredOn('2026-02-01'));
+    }
+
+    public function test_is_expired_on_is_false_on_or_before_a_temporary_schedules_expiry(): void
+    {
+        $schedule = Schedule::factory()->create([
+            'is_temporary' => true,
+            'expires_on' => '2026-01-31',
+        ]);
+
+        $this->assertFalse($schedule->isExpiredOn('2026-01-31'));
+        $this->assertFalse($schedule->isExpiredOn('2026-01-30'));
+    }
+
+    public function test_is_expired_on_is_false_for_a_permanent_schedule(): void
+    {
+        $schedule = Schedule::factory()->create(['is_temporary' => false]);
+
+        $this->assertFalse($schedule->isExpiredOn('2099-01-01'));
+    }
+
+    public function test_not_expired_on_scope_excludes_temporary_schedules_expired_by_that_date(): void
+    {
+        $expired = Schedule::factory()->create([
+            'is_temporary' => true, 'expires_on' => '2026-01-31',
+        ]);
+        $stillValid = Schedule::factory()->create([
+            'is_temporary' => true, 'expires_on' => '2026-03-31',
+        ]);
+        $permanent = Schedule::factory()->create(['is_temporary' => false]);
+
+        $ids = Schedule::notExpiredOn('2026-02-01')->pluck('id');
+
+        $this->assertFalse($ids->contains($expired->id));
+        $this->assertTrue($ids->contains($stillValid->id));
+        $this->assertTrue($ids->contains($permanent->id));
+    }
+
+    public function test_is_expired_today_is_true_when_expires_on_is_in_the_past(): void
+    {
+        $schedule = Schedule::factory()->create([
+            'is_temporary' => true,
+            'expires_on' => now('Asia/Ho_Chi_Minh')->subDay()->toDateString(),
+        ]);
+
+        $this->assertTrue($schedule->isExpiredToday());
+    }
+
+    public function test_is_expired_today_is_false_when_expires_on_is_today_or_future(): void
+    {
+        $schedule = Schedule::factory()->create([
+            'is_temporary' => true,
+            'expires_on' => now('Asia/Ho_Chi_Minh')->toDateString(),
+        ]);
+
+        $this->assertFalse($schedule->isExpiredToday());
+    }
+
+    public function test_is_expired_today_is_false_for_a_permanent_schedule(): void
+    {
+        $schedule = Schedule::factory()->create(['is_temporary' => false]);
+
+        $this->assertFalse($schedule->isExpiredToday());
+    }
+
+    public function test_has_not_started_yet_is_true_when_starts_on_is_in_the_future(): void
+    {
+        $schedule = Schedule::factory()->create([
+            'is_temporary' => true,
+            'starts_on' => now('Asia/Ho_Chi_Minh')->addDays(5)->toDateString(),
+            'expires_on' => now('Asia/Ho_Chi_Minh')->addDays(15)->toDateString(),
+        ]);
+
+        $this->assertTrue($schedule->hasNotStartedYet());
+    }
+
+    public function test_has_not_started_yet_is_false_when_starts_on_is_today_or_past(): void
+    {
+        $schedule = Schedule::factory()->create([
+            'is_temporary' => true,
+            'starts_on' => now('Asia/Ho_Chi_Minh')->toDateString(),
+            'expires_on' => now('Asia/Ho_Chi_Minh')->addDays(15)->toDateString(),
+        ]);
+
+        $this->assertFalse($schedule->hasNotStartedYet());
+    }
+
+    public function test_has_not_started_yet_is_false_for_a_permanent_schedule(): void
+    {
+        $schedule = Schedule::factory()->create(['is_temporary' => false]);
+
+        $this->assertFalse($schedule->hasNotStartedYet());
+    }
+
+    public function test_started_on_scope_excludes_a_temporary_schedule_that_has_not_started_yet(): void
+    {
+        $notStartedYet = Schedule::factory()->create([
+            'is_temporary' => true, 'starts_on' => '2026-02-01', 'expires_on' => '2026-02-28',
+        ]);
+        $started = Schedule::factory()->create([
+            'is_temporary' => true, 'starts_on' => '2026-01-01', 'expires_on' => '2026-02-28',
+        ]);
+        $permanent = Schedule::factory()->create(['is_temporary' => false]);
+
+        $ids = Schedule::startedOn('2026-01-15')->pluck('id');
+
+        $this->assertFalse($ids->contains($notStartedYet->id));
+        $this->assertTrue($ids->contains($started->id));
+        $this->assertTrue($ids->contains($permanent->id));
+    }
+
+    public function test_effective_on_scope_excludes_not_yet_started_and_already_expired_temporary_schedules(): void
+    {
+        $notStartedYet = Schedule::factory()->create([
+            'is_temporary' => true, 'starts_on' => '2026-02-01', 'expires_on' => '2026-02-28',
+        ]);
+        $alreadyExpired = Schedule::factory()->create([
+            'is_temporary' => true, 'starts_on' => '2025-12-01', 'expires_on' => '2025-12-31',
+        ]);
+        $effective = Schedule::factory()->create([
+            'is_temporary' => true, 'starts_on' => '2026-01-01', 'expires_on' => '2026-01-31',
+        ]);
+        $permanent = Schedule::factory()->create(['is_temporary' => false]);
+
+        $ids = Schedule::effectiveOn('2026-01-15')->pluck('id');
+
+        $this->assertFalse($ids->contains($notStartedYet->id));
+        $this->assertFalse($ids->contains($alreadyExpired->id));
+        $this->assertTrue($ids->contains($effective->id));
+        $this->assertTrue($ids->contains($permanent->id));
+    }
+
     public function test_is_paused_today_uses_vietnam_timezone_not_utc(): void
     {
         // 2026-09-10 22:00 UTC = 2026-09-11 05:00 Asia/Ho_Chi_Minh — still "yesterday" in UTC.

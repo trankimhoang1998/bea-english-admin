@@ -28,6 +28,63 @@ class SchedulePauseTest extends TestCase
         $this->assertTrue($fresh->isPausedToday());
     }
 
+    public function test_changing_pause_rejects_when_existing_temporary_would_fall_outside_new_pause_window(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $original = Schedule::factory()->create([
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'paused_from' => now()->addDays(5)->toDateString(),
+            'paused_until' => now()->addDays(20)->toDateString(),
+        ]);
+        Schedule::factory()->create([
+            'student_id' => $original->student_id,
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(5)->toDateString(),
+            'expires_on' => now()->addDays(20)->toDateString(),
+        ]);
+
+        // Narrowing the pause to start later than the substitute already does would
+        // leave a gap where both the original and the substitute are simultaneously active.
+        $response = $this->actingAs($manager)->patchJson(route('manager.schedules.pause', $original), [
+            'paused_from' => now()->addDays(10)->toDateString(),
+            'paused_until' => now()->addDays(20)->toDateString(),
+        ]);
+
+        $response->assertUnprocessable();
+        $fresh = $original->fresh();
+        $this->assertSame(now()->addDays(5)->toDateString(), $fresh->paused_from->toDateString());
+        $this->assertSame(now()->addDays(20)->toDateString(), $fresh->paused_until->toDateString());
+    }
+
+    public function test_changing_pause_succeeds_when_existing_temporary_stays_within_the_new_pause_window(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $original = Schedule::factory()->create([
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'paused_from' => now()->addDays(5)->toDateString(),
+            'paused_until' => now()->addDays(20)->toDateString(),
+        ]);
+        Schedule::factory()->create([
+            'student_id' => $original->student_id,
+            'day_of_week' => 'mon', 'start_time' => '18:00:00', 'end_time' => '18:25:00',
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(6)->toDateString(),
+            'expires_on' => now()->addDays(15)->toDateString(),
+        ]);
+
+        // Widening the pause window still fully covers the substitute's own window.
+        $response = $this->actingAs($manager)->patchJson(route('manager.schedules.pause', $original), [
+            'paused_from' => now()->addDays(1)->toDateString(),
+            'paused_until' => now()->addDays(25)->toDateString(),
+        ]);
+
+        $response->assertOk();
+        $fresh = $original->fresh();
+        $this->assertSame(now()->addDays(1)->toDateString(), $fresh->paused_from->toDateString());
+        $this->assertSame(now()->addDays(25)->toDateString(), $fresh->paused_until->toDateString());
+    }
+
     public function test_pause_rejects_until_date_before_from_date(): void
     {
         $manager = User::factory()->manager()->create();

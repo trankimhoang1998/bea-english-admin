@@ -80,6 +80,23 @@ class ScheduleTemporaryValidationTest extends TestCase
         $this->assertNull($schedule->expires_on);
     }
 
+    public function test_permanent_schedule_ignores_submitted_starts_on_without_requiring_expires_on(): void
+    {
+        $manager = User::factory()->manager()->create();
+
+        // Simulates a stale starts_on value left over from toggling Temporary on
+        // then back to Permanent — the x-show'd field isn't cleared client-side.
+        $response = $this->actingAs($manager)->post(
+            route('manager.schedules.store'),
+            $this->validPayload(['is_temporary' => '0', 'starts_on' => now()->addDays(5)->toDateString()])
+        );
+
+        $response->assertRedirect(route('manager.schedules.index'));
+        $schedule = \App\Models\Schedule::sole();
+        $this->assertFalse($schedule->is_temporary);
+        $this->assertNull($schedule->starts_on);
+    }
+
     public function test_update_ignores_any_submitted_is_temporary_value(): void
     {
         $manager = User::factory()->manager()->create();
@@ -145,6 +162,31 @@ class ScheduleTemporaryValidationTest extends TestCase
 
         $response->assertSessionHasErrors('expires_on');
         $this->assertNotNull($schedule->fresh()->expires_on);
+    }
+
+    public function test_update_on_a_future_starting_temporary_schedule_rejects_expires_on_before_starts_on(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $schedule = Schedule::factory()->create([
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(10)->toDateString(),
+            'expires_on' => now()->addDays(20)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($manager)->put(route('manager.schedules.update', $schedule), [
+            'teacher_id' => $schedule->teacher_id,
+            'student_id' => $schedule->student_id,
+            'day_of_week' => $schedule->day_of_week,
+            'start_time' => substr($schedule->start_time, 0, 5),
+            'end_time' => substr($schedule->end_time, 0, 5),
+            'expires_on' => now()->addDays(5)->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors('expires_on');
+        $this->assertSame(
+            now()->addDays(20)->toDateString(),
+            $schedule->fresh()->expires_on->toDateString()
+        );
     }
 
     public function test_update_on_a_temporary_schedule_overwrites_teacher_and_student_directly(): void

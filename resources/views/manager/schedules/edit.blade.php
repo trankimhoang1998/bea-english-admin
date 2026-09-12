@@ -162,6 +162,9 @@
                     </p>
 
                     @if($schedule->is_temporary)
+                        @if($schedule->starts_on)
+                            <p class="text-label-sm text-secondary pt-sm">Starts {{ $schedule->starts_on->format('d/m/Y') }} (fixed at creation)</p>
+                        @endif
                         <div class="pt-sm space-y-xs">
                             <label for="expires_on" class="block text-label-md font-semibold text-on-surface">Expires On</label>
                             <input id="expires_on" name="expires_on" type="date"

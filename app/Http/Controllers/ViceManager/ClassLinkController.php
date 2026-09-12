@@ -13,6 +13,8 @@ class ClassLinkController extends Controller
 {
     public function index(Request $request): View
     {
+        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+
         $query = ClassLink::with('teacher.user', 'student.user')
             ->whereExists(function ($q) {
                 $q->selectRaw('1')
@@ -28,7 +30,8 @@ class ClassLinkController extends Controller
                 'has_temporary_schedule' => Schedule::selectRaw('COUNT(*) > 0')
                     ->whereColumn('teacher_id', 'class_links.teacher_id')
                     ->whereColumn('student_id', 'class_links.student_id')
-                    ->where('is_temporary', true),
+                    ->where('is_temporary', true)
+                    ->effectiveOn($today),
             ]);
 
         if ($request->filled('teacher_id')) {

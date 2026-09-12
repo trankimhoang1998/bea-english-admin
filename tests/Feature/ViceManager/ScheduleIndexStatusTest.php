@@ -64,4 +64,37 @@ class ScheduleIndexStatusTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('Active');
     }
+
+    public function test_index_shows_starts_on_date_for_a_temporary_schedule_that_has_not_started_yet(): void
+    {
+        $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
+        Schedule::factory()->create([
+            'is_temporary' => true,
+            'starts_on' => now()->addDays(5)->toDateString(),
+            'expires_on' => now()->addDays(20)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($viceManager)->get(route('vice-manager.schedules.index'));
+
+        $response->assertOk();
+        $response->assertSee('Starts');
+        $response->assertSee(now()->addDays(5)->format('d/m/Y'));
+    }
+
+    public function test_index_shows_expired_temporary_schedule_as_pending_cleanup(): void
+    {
+        $viceManager = User::factory()->state(['role' => 'vice-manager'])->create();
+        Schedule::factory()->create([
+            'is_temporary' => true,
+            'expires_on' => now()->subDay()->toDateString(),
+        ]);
+
+        $response = $this->actingAs($viceManager)->get(route('vice-manager.schedules.index'));
+
+        $response->assertOk();
+        $response->assertSee('Temporary');
+        $response->assertSee('Expired');
+        $response->assertSee('pending cleanup');
+        $response->assertDontSee('Active');
+    }
 }
