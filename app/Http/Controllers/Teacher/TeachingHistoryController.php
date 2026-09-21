@@ -71,6 +71,14 @@ class TeachingHistoryController extends Controller
         if ($request->filled('duration')) {
             $query->where('duration', $request->duration);
         }
+        if ($request->filled('video')) {
+            match ($request->video) {
+                'none'    => $query->whereNull('video_path')->whereNull('video_link'),
+                'youtube' => $query->whereNotNull('video_link'),
+                'server'  => $query->whereNotNull('video_path'),
+                default   => null,
+            };
+        }
 
         $p2tTotal  = (clone $query)->sum('p2t_amount');
         $histories = $query->orderByDesc('taught_date')->orderByDesc('time_from')->paginate(10)->withQueryString();

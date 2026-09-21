@@ -51,7 +51,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-md items-end">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-md items-end">
             <div class="space-y-xs"
                  x-data="{
                      search: window._historyFilters.teacherInit,
@@ -139,6 +139,18 @@
                 </select>
             </div>
 
+            {{-- Video --}}
+            <div class="space-y-xs">
+                <label class="block text-label-sm font-semibold text-secondary uppercase tracking-wide">Video</label>
+                <select name="video"
+                        class="w-full border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all">
+                    <option value="">All</option>
+                    <option value="none" {{ request('video') == 'none' ? 'selected' : '' }}>No video</option>
+                    <option value="youtube" {{ request('video') == 'youtube' ? 'selected' : '' }}>YouTube video</option>
+                    <option value="server" {{ request('video') == 'server' ? 'selected' : '' }}>Server video</option>
+                </select>
+            </div>
+
             <div class="flex items-end gap-sm">
                 <div class="shrink-0">
                     <label class="block text-label-sm font-semibold text-secondary uppercase tracking-wide">P2T</label>
@@ -151,7 +163,7 @@
                     <span class="material-symbols-outlined text-[16px]">filter_alt</span>
                     Filter
                 </button>
-                @if(request()->anyFilled(['teacher_id', 'student_id', 'date_from', 'date_to', 'time_from', 'time_to', 'duration']))
+                @if(request()->anyFilled(['teacher_id', 'student_id', 'date_from', 'date_to', 'time_from', 'time_to', 'duration', 'video']))
                     <a href="{{ route('vice-manager.histories.index') }}"
                        class="inline-flex items-center px-sm py-sm text-secondary hover:text-on-surface transition-colors shrink-0"
                        title="Clear filters">
