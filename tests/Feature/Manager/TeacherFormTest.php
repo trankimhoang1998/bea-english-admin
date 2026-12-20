@@ -122,4 +122,21 @@ class TeacherFormTest extends TestCase
         $this->actingAs($manager)->get(route('manager.teachers.edit', $teacher))
             ->assertOk()->assertDontSee('name="username"', false)->assertSee('name="teacher_id"', false);
     }
+
+    public function test_update_without_voov_field_succeeds_and_keeps_existing_voov(): void
+    {
+        $user = User::factory()->teacher()->create(['username' => 'TEA9100']);
+        $teacher = Teacher::factory()->create([
+            'user_id' => $user->id, 'teacher_id' => 'TEA9100', 'voov_account' => 'keep me',
+        ]);
+
+        $this->actingAs($this->manager())->put(route('manager.teachers.update', $teacher), [
+            'name' => 'T', 'teacher_id' => 'TEA9200', 'experience' => '3 years',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('manager.teachers.index'));
+
+        $teacher->refresh();
+        $this->assertSame('TEA9200', $teacher->teacher_id);
+        $this->assertSame('TEA9200', $user->fresh()->username);
+        $this->assertSame('keep me', $teacher->voov_account);
+    }
 }

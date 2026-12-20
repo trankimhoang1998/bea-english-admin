@@ -124,7 +124,8 @@ class TeacherController extends Controller
         $teacher->update([
             'teacher_id'   => $data['teacher_id'],
             'experience'   => $data['experience'],
-            'voov_account' => $data['voov_account'] ?: null,
+            // Absent field keeps the current value; an empty one clears it.
+            'voov_account' => array_key_exists('voov_account', $data) ? ($data['voov_account'] ?: null) : $teacher->voov_account,
         ]);
 
         return redirect()->route('manager.teachers.index')
