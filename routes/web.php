@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Manager\ActionNoteController;
 use App\Http\Controllers\Manager\LearningMaterialController;
 use App\Http\Controllers\Manager\MaterialCategoryController;
 use App\Http\Controllers\Manager\ScheduleController;
@@ -55,6 +56,12 @@ Route::middleware(['auth'])->group(function () {
 
         // Students
         Route::resource('students', StudentController::class);
+
+        // Action notes (students & teachers)
+        Route::post('students/{student}/action-notes', [ActionNoteController::class, 'storeForStudent'])->name('students.action-notes.store');
+        Route::post('teachers/{teacher}/action-notes', [ActionNoteController::class, 'storeForTeacher'])->name('teachers.action-notes.store');
+        Route::put('action-notes/{actionNote}', [ActionNoteController::class, 'update'])->name('action-notes.update');
+        Route::delete('action-notes/{actionNote}', [ActionNoteController::class, 'destroy'])->name('action-notes.destroy');
 
         // Schedules
         Route::resource('schedules', ScheduleController::class)->except(['show']);

@@ -144,6 +144,7 @@ class TeacherController extends Controller
 
         $user = $teacher->user;
         $teacher->schedules()->delete();
+        $teacher->actionNotes()->delete();
         $teacher->delete();
         $user->delete();
 
