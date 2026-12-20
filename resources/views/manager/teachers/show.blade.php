@@ -157,6 +157,9 @@
             @endif
         </div>
 
+        {{-- Actions --}}
+        @include('partials.action-notes', ['notes' => $teacher->actionNotes, 'storeUrl' => route('manager.teachers.action-notes.store', $teacher)])
+
         {{-- Teaching Histories --}}
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
             <div class="flex items-center gap-sm px-lg py-md border-b border-outline-variant">

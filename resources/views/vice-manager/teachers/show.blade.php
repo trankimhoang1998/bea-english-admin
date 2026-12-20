@@ -147,6 +147,9 @@
             @endif
         </div>
 
+        {{-- Actions --}}
+        @include('partials.action-notes', ['notes' => $teacher->actionNotes, 'storeUrl' => null])
+
         {{-- Teaching Histories --}}
         @php
             $historyStudents = $teacher->teachingHistories

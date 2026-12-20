@@ -66,7 +66,7 @@ class StudentController extends Controller
 
     public function show(Student $student, Request $request): View
     {
-        $student->load('user', 'schedules.teacher.user');
+        $student->load('user', 'schedules.teacher.user', 'actionNotes');
 
         $historyTeacherIds = $student->teachingHistories()->distinct()->pluck('teacher_id');
 
