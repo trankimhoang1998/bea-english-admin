@@ -32,7 +32,7 @@
                     <p class="text-label-sm text-secondary">{{ $student->user->username }}</p>
                 </div>
             </div>
-            <dl class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-md">
+            <dl class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-md">
                 <div class="bg-surface-container-low rounded-xl p-md">
                     <dt class="text-label-sm text-secondary mb-xs">Student ID</dt>
                     <dd class="font-semibold text-body-sm text-on-surface">{{ $student->student_id }}</dd>
@@ -46,8 +46,12 @@
                     <dd class="font-semibold text-body-sm text-on-surface">{{ $student->course }}</dd>
                 </div>
                 <div class="bg-surface-container-low rounded-xl p-md">
-                    <dt class="text-label-sm text-secondary mb-xs">Total Lessons</dt>
-                    <dd class="font-semibold text-body-sm text-on-surface">{{ $totalHistories }} lessons</dd>
+                    <dt class="text-label-sm text-secondary mb-xs">Studied</dt>
+                    <dd class="font-semibold text-body-sm text-on-surface">{{ $totalHistories }}</dd>
+                </div>
+                <div class="bg-surface-container-low rounded-xl p-md">
+                    <dt class="text-label-sm text-secondary mb-xs">Paid</dt>
+                    <dd class="font-semibold text-body-sm text-on-surface">{{ $student->paid_lessons ?? 0 }}</dd>
                 </div>
             </dl>
         </div>

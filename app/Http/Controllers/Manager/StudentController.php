@@ -39,16 +39,16 @@ class StudentController extends Controller
     {
         $data = $request->validate([
             'name'       => ['required', 'string', 'max:255'],
-            'username'   => ['required', 'string', 'max:50', 'unique:users,username'],
             'password'   => ['required', 'string', 'min:8'],
-            'student_id' => ['required', 'string', 'max:50', 'unique:students,student_id'],
+            'student_id' => ['required', 'string', 'max:50', 'unique:students,student_id', Rule::unique('users', 'username')],
             'age'        => ['required', 'integer', 'min:5', 'max:99'],
             'course'     => ['required', 'string', 'max:100'],
+            'paid_lessons' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ]);
 
         $user = User::create([
             'name'     => $data['name'],
-            'username' => $data['username'],
+            'username' => $data['student_id'],
             'password' => Hash::make($data['password']),
             'role'     => 'student',
         ]);
@@ -58,6 +58,7 @@ class StudentController extends Controller
             'student_id' => $data['student_id'],
             'age'        => $data['age'],
             'course'     => $data['course'],
+            'paid_lessons' => $data['paid_lessons'] ?? null,
         ]);
 
         return redirect()->route('manager.students.index')
@@ -106,14 +107,18 @@ class StudentController extends Controller
 
         $data = $request->validate([
             'name'       => ['required', 'string', 'max:255'],
-            'username'   => ['required', 'string', 'max:50', Rule::unique('users', 'username')->ignore($student->user_id)],
             'password'   => ['nullable', 'string', 'min:8'],
-            'student_id' => ['required', 'string', 'max:50', Rule::unique('students', 'student_id')->ignore($student->id)],
+            'student_id' => ['required', 'string', 'max:50', Rule::unique('students', 'student_id')->ignore($student->id), Rule::unique('users', 'username')->ignore($student->user_id)],
             'age'        => ['required', 'integer', 'min:5', 'max:99'],
             'course'     => ['required', 'string', 'max:100'],
+            'paid_lessons' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ]);
 
-        $userUpdate = ['name' => $data['name'], 'username' => $data['username']];
+        $userUpdate = ['name' => $data['name']];
+        // Only sync the login username when student_id actually changes.
+        if ($data['student_id'] !== $student->student_id) {
+            $userUpdate['username'] = $data['student_id'];
+        }
         if (!empty($data['password'])) {
             $userUpdate['password'] = Hash::make($data['password']);
         }
@@ -123,6 +128,7 @@ class StudentController extends Controller
             'student_id' => $data['student_id'],
             'age'        => $data['age'],
             'course'     => $data['course'],
+            'paid_lessons' => $data['paid_lessons'] ?? null,
         ]);
 
         return redirect()->route('manager.students.index')
