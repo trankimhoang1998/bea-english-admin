@@ -167,7 +167,7 @@
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden"
              x-data="{
                  fs: '', fd: '', ft: '', fdu: '', ftf: '', ftt: '',
-                 rows: @json($historyRows),
+                 rows: {{ Js::from($historyRows) }},
                  ok(s, d, du, tf) {
                      if (this.fs  && s  !== this.fs)  return false;
                      if (this.fd  && d  < this.fd)   return false;
