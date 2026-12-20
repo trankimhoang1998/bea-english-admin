@@ -31,6 +31,7 @@ class LearningHistoryController extends Controller
                 });
             },
             'classLinks.teacher.user',
+            'actionNotes',
         ]);
 
         $days = [

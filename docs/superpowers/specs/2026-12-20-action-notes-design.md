@@ -24,7 +24,7 @@ The Manager needs a private-ish activity log per student and per teacher — "wh
 
 ## Non-goals
 
-- No Actions/Paid UI for Student or Teacher accounts. Client note "NEWEST ACTION cho phép HS/GV nhìn thấy bình thường" was confirmed to mean only *"no need to keep it secret"* — nothing is built for those roles, nothing is specially hidden either.
+- No Paid UI for Student or Teacher accounts. *(Update 2026-12-20: the user re-read the client note "NEWEST ACTION cho phép HS/GV nhìn thấy bình thường" and chose to show the **full Actions list, read-only**, on each student's and teacher's own dashboard — see "Own dashboards" below.)*
 - Teacher create/edit form is **unchanged** (keeps its Account field). Only the student form loses Account.
 - No parsing of the free-text `course` string (it stays free text: "120 lessons (50 mins)", "Trial lessons", …).
 - No notifications/reminders, no attachments, no note history/audit beyond `created_by`.
@@ -45,7 +45,7 @@ The Manager needs a private-ish activity log per student and per teacher — "wh
 | Username when "Account" field is removed | Create: `username = student_id`. Update: username is changed **only when `student_id` itself changes** (then `username = new student_id`); otherwise it is left untouched. Current data: 22/22 students already have `username == student_id`, so no existing login changes. |
 | COURSE column format | `{paid}/{studied}/` + **raw `course` string**, no parsing. Paid empty → `0`. |
 | Vice-Manager | **Read-only**: sees new Course column, Newest Action, status filter, Paid card, Actions list. |
-| Student/Teacher accounts | Nothing built. |
+| Student/Teacher accounts | *(Updated)* Each sees the full Actions list about themselves, read-only, on their own dashboard (after the weekly schedule, before Class Links). |
 | "Newest" definition | Largest `action_date`; tie → largest `id` (created later). |
 | No-note rows | Show `—`; filter has an extra option `No actions`. |
 | Teacher list filter | Yes, same as students. |
@@ -141,6 +141,10 @@ Same pattern: eager-load `latestActionNote`, status filter in the search form, A
   - Edit: inline row edit via Alpine (row toggles to inputs + Save/Cancel), PUT to update route. Delete uses the existing `$store.confirmModal`.
   - Empty state: "No actions yet."
   - All notes shown (no pagination) newest first — volume per person is expected to be small. *(My call.)*
+
+### Own dashboards (Student / Teacher) — added 2026-12-20
+
+`Student\LearningHistoryController::dashboard` and `Teacher\TeachingHistoryController::dashboard` eager-load `actionNotes`; both dashboards include `partials.action-notes` with `storeUrl => null` (read-only, same rendering as the Vice-Manager view) right after the weekly schedule card. Only the logged-in user's own notes are shown. No write routes are added for these roles.
 
 ### Student create/edit (Manager)
 

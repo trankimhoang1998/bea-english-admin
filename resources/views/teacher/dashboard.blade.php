@@ -143,6 +143,9 @@
             @endif
         </div>
 
+        {{-- Actions (read-only) --}}
+        @include('partials.action-notes', ['notes' => $teacher->actionNotes, 'storeUrl' => null])
+
         {{-- Class Links --}}
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
             <div class="flex items-center gap-sm px-lg py-md border-b border-outline-variant">

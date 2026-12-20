@@ -139,6 +139,9 @@
             @endif
         </div>
 
+        {{-- Actions (read-only) --}}
+        @include('partials.action-notes', ['notes' => $student->actionNotes, 'storeUrl' => null])
+
         {{-- Class Links --}}
         @if($student->classLinks->isNotEmpty())
             <div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">

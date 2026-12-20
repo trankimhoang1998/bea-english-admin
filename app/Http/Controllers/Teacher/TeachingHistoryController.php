@@ -24,7 +24,7 @@ class TeachingHistoryController extends Controller
 
     public function dashboard(): View
     {
-        $teacher = $this->teacher()->load('schedules.student.user', 'user');
+        $teacher = $this->teacher()->load('schedules.student.user', 'user', 'actionNotes');
 
         $days = [
             'mon' => 'Mon',
