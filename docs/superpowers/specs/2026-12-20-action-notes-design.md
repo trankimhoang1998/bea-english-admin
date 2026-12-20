@@ -25,7 +25,7 @@ The Manager needs a private-ish activity log per student and per teacher — "wh
 ## Non-goals
 
 - No Paid UI for Student or Teacher accounts. *(Update 2026-12-20: the user re-read the client note "NEWEST ACTION cho phép HS/GV nhìn thấy bình thường" and chose to show the **full Actions list, read-only**, on each student's and teacher's own dashboard — see "Own dashboards" below.)*
-- Teacher create/edit form is **unchanged** (keeps its Account field). Only the student form loses Account.
+- ~~Teacher create/edit form is unchanged.~~ *(Update 2026-12-20: user asked to mirror the student rule — the teacher Account input is removed too; `username = teacher_id` on create, synced on update only when `teacher_id` changes, `teacher_id` unique against `users.username`. Data check: 10/10 teachers already had username = teacher_id, 0 collisions.)*
 - No parsing of the free-text `course` string (it stays free text: "120 lessons (50 mins)", "Trial lessons", …).
 - No notifications/reminders, no attachments, no note history/audit beyond `created_by`.
 - No change to Paid from teaching histories or P2T — Paid is purely manual.

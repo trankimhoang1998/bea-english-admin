@@ -30,18 +30,6 @@
                     @enderror
                 </div>
 
-                {{-- Username --}}
-                <div class="space-y-xs">
-                    <label for="username" class="block text-label-md font-semibold text-on-surface">Account</label>
-                    <input id="username" name="username" type="text"
-                           value="{{ old('username') }}" required
-                           placeholder="e.g. annoliver101"
-                           class="w-full border border-outline-variant rounded-lg px-md py-sm focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all text-body-sm text-on-surface bg-surface-container-lowest">
-                    @error('username')
-                        <p class="text-label-sm text-error">{{ $message }}</p>
-                    @enderror
-                </div>
-
                 {{-- Password --}}
                 <div class="space-y-xs">
                     <label for="password" class="block text-label-md font-semibold text-on-surface">Password</label>

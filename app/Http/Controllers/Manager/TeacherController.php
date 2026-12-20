@@ -41,15 +41,14 @@ class TeacherController extends Controller
     {
         $data = $request->validate([
             'name'        => ['required', 'string', 'max:255'],
-            'username'    => ['required', 'string', 'max:50', 'unique:users,username'],
             'password'    => ['required', 'string', 'min:8'],
-            'teacher_id'  => ['required', 'string', 'max:50', 'unique:teachers,teacher_id'],
+            'teacher_id'  => ['required', 'string', 'max:50', 'unique:teachers,teacher_id', Rule::unique('users', 'username')],
             'experience'  => ['required', 'string', 'max:100'],
         ]);
 
         $user = User::create([
             'name'     => $data['name'],
-            'username' => $data['username'],
+            'username' => $data['teacher_id'],
             'password' => Hash::make($data['password']),
             'role'     => 'teacher',
         ]);
@@ -106,14 +105,17 @@ class TeacherController extends Controller
 
         $data = $request->validate([
             'name'         => ['required', 'string', 'max:255'],
-            'username'     => ['required', 'string', 'max:50', Rule::unique('users', 'username')->ignore($teacher->user_id)],
             'password'     => ['nullable', 'string', 'min:8'],
-            'teacher_id'   => ['required', 'string', 'max:50', Rule::unique('teachers', 'teacher_id')->ignore($teacher->id)],
+            'teacher_id'   => ['required', 'string', 'max:50', Rule::unique('teachers', 'teacher_id')->ignore($teacher->id), Rule::unique('users', 'username')->ignore($teacher->user_id)],
             'experience'   => ['required', 'string', 'max:100'],
             'voov_account' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $userUpdate = ['name' => $data['name'], 'username' => $data['username']];
+        $userUpdate = ['name' => $data['name']];
+        // Only sync the login username when teacher_id actually changes.
+        if ($data['teacher_id'] !== $teacher->teacher_id) {
+            $userUpdate['username'] = $data['teacher_id'];
+        }
         if (!empty($data['password'])) {
             $userUpdate['password'] = Hash::make($data['password']);
         }
