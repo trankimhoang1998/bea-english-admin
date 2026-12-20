@@ -174,4 +174,19 @@ class ActionNoteCrudTest extends TestCase
         $this->assertSame(0, ActionNote::where('notable_type', 'teacher')->where('notable_id', $teacher->id)->count());
         $this->assertSame(1, ActionNote::where('notable_type', 'teacher')->where('notable_id', $other->id)->count());
     }
+
+    public function test_non_iso_action_date_is_rejected(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $student = Student::factory()->create();
+
+        // 'tomorrow' is already rejected by `date`; the others parse as dates but are not Y-m-d.
+        foreach (['tomorrow', '2026/12/20', '20-12-2026', '2026-12-20 10:00:00'] as $bad) {
+            $this->actingAs($manager)
+                ->post(route('manager.students.action-notes.store', $student), $this->payload(['action_date' => $bad]))
+                ->assertSessionHasErrors('action_date', null, 'actionNote');
+        }
+
+        $this->assertDatabaseCount('action_notes', 0);
+    }
 }

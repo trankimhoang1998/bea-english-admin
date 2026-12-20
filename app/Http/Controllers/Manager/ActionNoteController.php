@@ -72,7 +72,7 @@ class ActionNoteController extends Controller
     private function validated(Request $request): array
     {
         return Validator::make($request->all(), [
-            'action_date' => ['required', 'date'],
+            'action_date' => ['required', 'date_format:Y-m-d'],
             'content' => ['required', 'string', 'max:2000'],
             'status' => ['required', Rule::enum(ActionStatus::class)],
         ])->validate();

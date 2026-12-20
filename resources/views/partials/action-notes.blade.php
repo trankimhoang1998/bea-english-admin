@@ -16,7 +16,7 @@
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-4 gap-sm">
                 <input type="date" name="action_date" required
-                       value="{{ $addFailed ? old('action_date') : now()->toDateString() }}"
+                       value="{{ $addFailed ? old('action_date') : now('Asia/Ho_Chi_Minh')->toDateString() }}"
                        class="{{ $inputCls }}">
                 <textarea name="content" rows="2" required placeholder="Action / note..."
                           class="{{ $inputCls }} md:col-span-2">{{ $addFailed ? old('content') : '' }}</textarea>

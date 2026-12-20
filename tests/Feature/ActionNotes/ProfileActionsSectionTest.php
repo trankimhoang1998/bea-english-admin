@@ -103,4 +103,19 @@ class ProfileActionsSectionTest extends TestCase
             ->get(route('manager.students.show', $student))
             ->assertSee('No actions yet.');
     }
+
+    public function test_add_form_date_defaults_to_vietnam_local_date(): void
+    {
+        $student = Student::factory()->create();
+
+        // 2026-12-20 18:30 UTC == 2026-12-21 01:30 in Asia/Ho_Chi_Minh
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-20 18:30:00', 'UTC'));
+
+        $this->actingAs($this->manager())
+            ->get(route('manager.students.show', $student))
+            ->assertOk()
+            ->assertSee('name="action_date" required', false)
+            ->assertSee('value="2026-12-21"', false)
+            ->assertDontSee('value="2026-12-20"', false);
+    }
 }

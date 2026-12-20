@@ -35,6 +35,6 @@ trait HasActionNotes
             return $query;
         }
 
-        return $query->whereHas('latestActionNote', fn ($q) => $q->where('status', $enum->value));
+        return $query->whereHas('latestActionNote', fn ($q) => $q->where('action_notes.status', $enum->value));
     }
 }
