@@ -81,4 +81,12 @@ class NewestActionTest extends TestCase
         $this->assertDatabaseHas('action_notes', ['notable_type' => 'teacher', 'notable_id' => $teacher->id]);
         $this->assertSame(ActionStatus::NotNeeded, $teacher->latestActionNote->status);
     }
+
+    public function test_status_labels(): void
+    {
+        $this->assertSame(
+            ['Done', 'In progress', 'Not handled', 'Not needed'],
+            array_map(fn (ActionStatus $s) => $s->label(), ActionStatus::cases())
+        );
+    }
 }

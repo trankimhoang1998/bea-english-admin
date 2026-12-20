@@ -14,7 +14,7 @@ enum ActionStatus: string
         return match ($this) {
             self::Done => 'Done',
             self::InProgress => 'In progress',
-            self::Pending => 'Pending',
+            self::Pending => 'Not handled',
             self::NotNeeded => 'Not needed',
         };
     }
