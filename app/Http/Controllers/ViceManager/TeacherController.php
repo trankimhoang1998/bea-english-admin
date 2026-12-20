@@ -11,7 +11,8 @@ class TeacherController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Teacher::with('user');
+        $query = Teacher::with(['user', 'latestActionNote'])
+            ->whereNewestActionStatus($request->input('status'));
 
         if ($request->filled('search')) {
             $s = $request->search;

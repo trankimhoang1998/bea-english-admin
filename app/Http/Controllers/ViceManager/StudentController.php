@@ -11,7 +11,9 @@ class StudentController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Student::with('user');
+        $query = Student::with(['user', 'latestActionNote'])
+            ->withCount('teachingHistories')
+            ->whereNewestActionStatus($request->input('status'));
 
         if ($request->filled('search')) {
             $s = $request->search;

@@ -26,15 +26,16 @@
                        placeholder="Search by name or student ID..."
                        class="w-full border border-outline-variant rounded-lg pl-xl pr-md py-sm text-body-sm text-on-surface bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition-all">
             </div>
+            @include('partials.action-status-filter')
             <button type="submit"
                     class="inline-flex items-center gap-xs bg-primary-container text-on-primary font-label-md px-md py-sm rounded-lg hover:brightness-110 transition-all active:scale-95 shrink-0">
                 <span class="material-symbols-outlined text-[16px]">search</span>
                 Search
             </button>
-            @if(request('search'))
+            @if(request('search') || request('status'))
                 <a href="{{ route('manager.students.index') }}"
                    class="inline-flex items-center px-sm py-sm text-secondary hover:text-on-surface transition-colors shrink-0"
-                   title="Clear search">
+                   title="Clear filters">
                     <span class="material-symbols-outlined text-[18px]">close</span>
                 </a>
             @endif
@@ -50,7 +51,7 @@
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Student ID</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Age</th>
                         <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Course</th>
-                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Account</th>
+                        <th class="px-lg py-md text-left text-label-sm font-semibold text-secondary uppercase tracking-wide">Newest Action</th>
                         <th class="px-lg py-md text-right text-label-sm font-semibold text-secondary uppercase tracking-wide">Actions</th>
                     </tr>
                 </thead>
@@ -69,8 +70,8 @@
                                 <span class="inline-flex items-center px-sm py-xs bg-tertiary/10 text-tertiary font-label-sm rounded-full">{{ $student->student_id }}</span>
                             </td>
                             <td class="px-lg py-md text-body-sm text-secondary">{{ $student->age }}</td>
-                            <td class="px-lg py-md text-body-sm text-secondary">{{ $student->course }}</td>
-                            <td class="px-lg py-md text-body-sm text-secondary">{{ $student->user->username }}</td>
+                            <td class="px-lg py-md text-body-sm text-secondary">{{ $student->paid_lessons ?? 0 }}/{{ $student->teaching_histories_count }}/{{ $student->course }}</td>
+                            <td class="px-lg py-md">@include('partials.newest-action-cell', ['note' => $student->latestActionNote])</td>
                             <td class="px-lg py-md">
                                 <div class="flex items-center justify-end gap-sm">
                                     <a href="{{ route('manager.students.show', $student) }}"
@@ -100,10 +101,10 @@
                             <td colspan="6" class="px-lg py-2xl text-center">
                                 <div class="flex flex-col items-center gap-md text-secondary">
                                     <span class="material-symbols-outlined text-[48px] opacity-30">group_off</span>
-                                    @if(request('search'))
-                                        <p class="text-body-md">No students match "{{ request('search') }}".</p>
+                                    @if(request('search') || request('status'))
+                                        <p class="text-body-md">No students match the current filters.</p>
                                         <a href="{{ route('manager.students.index') }}"
-                                           class="text-label-md text-primary hover:underline">Clear search</a>
+                                           class="text-label-md text-primary hover:underline">Clear filters</a>
                                     @else
                                         <p class="text-body-md">No students found.</p>
                                         <a href="{{ route('manager.students.create') }}"
